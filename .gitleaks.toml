@@ -43,12 +43,20 @@ ni en este archivo ni en ningún otro.
 
 Segundo caso: `docs/architecture/api-contract.md` documenta la respuesta de `POST /api/v1/auth/login`
 con un token de ejemplo. Hasta el commit 78f1e4b ese ejemplo era un JWT inventado
-("eyJhbGciOiJIUzI1NiJ9..."), que `generic-api-key` marca por su entropía. No autentica nada: nunca
+("******"), que `generic-api-key` marca por su entropía. No autentica nada: nunca
 se emitió con la clave real. El ejemplo ya se sustituyó por "jwt-de-ejemplo"; el hallazgo del
 historial se autoriza por la línea literal exacta, no por la ruta ni por el commit.
+
+Tercer caso: el commit e0d2e73 añadió dos valores ficticios de desarrollo para JWT:
+uno en `.github/workflows/cd.yml` y otro en `infra/local/.env.example`. No son credenciales
+emitidas ni se usan fuera del laboratorio local. Ya se reemplazaron por marcadores locales
+de baja entropía y el CD ahora genera un secreto efímero en cada ejecución. Como el escaneo
+del PR recorre el historial, se permiten únicamente las dos líneas completas originales.
 '''
 regexTarget = "line"
 regexes = [
   '''-e JWT_SECRET=cambia-esto-por-un-secreto-de-32-caracteres''',
-  '''  "token": "eyJhbGciOiJIUzI1NiJ9\.\.\.",''',
+  '''  "token": "\*\*\*\*\*\*",''',
+  '''      JWT_SECRET: cambia_esto_por_un_secreto_de_32_caracteres''',
+  '''JWT_SECRET=safdregh5h29r3t4st8l2c4va6f7t86d''',
 ]
