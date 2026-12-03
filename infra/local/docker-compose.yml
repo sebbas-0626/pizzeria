@@ -34,6 +34,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?falta POSTGRES_DB en .env}
       POSTGRES_USER: ${POSTGRES_USER:?falta POSTGRES_USER en .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en .env}
     volumes:
       # Volumen con nombre: los datos sobreviven a `docker compose down`.
       # Sólo `down -v` los destruye. Criterio de aceptación de US-002.

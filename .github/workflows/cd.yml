@@ -28,12 +28,17 @@ jobs:
       TASK_FAMILY: pizzeria-backend
       POSTGRES_DB: pizzeria
       POSTGRES_USER: pizzeria_dev
-      POSTGRES_PASSWORD: pizzeria_dev
-      JWT_SECRET: cambia_esto_por_un_secreto_de_32_caracteres
+      POSTGRES_PASSWORD: local-local-local-local
 
     steps:
       - name: Repositorio
         uses: actions/checkout@v7
+
+      - name: Generar secreto efimero para Floci
+        run: |
+          JWT_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$JWT_SECRET"
+          echo "JWT_SECRET=$JWT_SECRET" >> "$GITHUB_ENV"
 
       - name: "Salvaguarda: el endpoint es local"
         run: |
@@ -136,9 +141,12 @@ jobs:
 
       - name: Registrar task definition
         run: |
-          sed -i 's|__FLOCI_ENDPOINT__|http://floci:4566|g' infra/floci/task-definition.json
+          sed -i \
+            -e 's|__FLOCI_ENDPOINT__|http://floci:4566|g' \
+            -e "s|__JWT_SECRET__|${JWT_SECRET}|g" \
+            infra/floci/task-definition.json
           aws --endpoint-url "$AWS_ENDPOINT_URL" ecs register-task-definition \
-            --cli-input-json file://infra/floci/task-definition.json
+            --cli-input-json file://infra/floci/task-definition.json >/dev/null
 
       - name: Crear o actualizar el service ECS
         run: |

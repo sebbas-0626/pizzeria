@@ -88,6 +88,7 @@ class LocalProfileConfigTest {
 
         String url = (String) datasource.get("url");
         assertThat(url).isNotNull().contains("jdbc:postgresql://").contains("${POSTGRES_HOST}");
+
     }
 
     @Test
@@ -100,6 +101,7 @@ class LocalProfileConfigTest {
 
         assertThat(compose).contains("POSTGRES_HOST: db");
         assertThat(compose).contains("POSTGRES_PORT: \"5432\"");
+        assertThat(compose).contains("JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en .env}");
     }
 
     @SuppressWarnings("unchecked")

@@ -23,8 +23,8 @@
         { "name": "AWS_DEFAULT_REGION", "value": "us-east-1" },
         { "name": "SPRING_DATASOURCE_URL", "value": "jdbc:postgresql://postgres:5432/pizzeria" },
         { "name": "SPRING_DATASOURCE_USERNAME", "value": "pizzeria_dev" },
-        { "name": "SPRING_DATASOURCE_PASSWORD", "value": "pizzeria_dev" },
-        { "name": "JWT_SECRET", "value": "safdregh5h29r3t4st8l2c4va6f7t86d" }
+        { "name": "SPRING_DATASOURCE_PASSWORD", "value": "local-local-local-local" },
+        { "name": "JWT_SECRET", "value": "__JWT_SECRET__" }
       ],
       "logConfiguration": {
         "logDriver": "json-file"
