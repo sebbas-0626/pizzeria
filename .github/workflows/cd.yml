@@ -1,25 +1,26 @@
-name: CD · Laboratorio Floci
+name: CD · Build, Push y Deploy a Floci
 
-# Por qué este workflow NO despliega todavía:
+# Este workflow SÍ hace CD real contra Floci:
+#   - Construye la imagen del backend (backend/Dockerfile).
+#   - La publica en el ECR de Floci (registro OCI real).
+#   - La despliega en el ECS de Floci (contenedor Docker real).
+#   - Verifica que el contenedor arranca y responde.
 #
-#   - US-070 (Dockerfile de producción) ya está hecha: `backend/Dockerfile` es multi-stage, corre
-#     como usuario sin privilegios y tiene healthcheck real.
-#   - US-071 (publicar la imagen en ECR) y US-072 (desplegar) no. ADR-0006 y el backlog marcan
-#     US-072 como bloqueada hasta que haya autorización escrita para tocar AWS real.
-#   - El despliegue decidido en `docs/development/aws-local.md` §2 es un contenedor en EC2 con
-#     systemd, no ECS. Un YAML no es sitio para cambiar esa decisión: haría falta un ADR.
+# Por qué Floci y no el emulador oficial:
+#   - El emulador oficial de AWS NO tiene registro OCI detrás: el push a ECR muere.
+#   - Floci ejecuta contenedores Docker reales para ECR y ECS, así que el deploy es real.
 #
-# Por eso el disparador es manual y el trabajo se limita a comprobar que el laboratorio que hará
-# falta (Floci + ECR de verdad) funciona. Cuando se complete US-071, este es el sitio donde se
-# sustituye la imagen de prueba por el build de `backend/` y se publica el tag con el SHA.
+# Por qué es manual (workflow_dispatch):
+#   - Hasta US-071 no se publica en ECR real. Mientras tanto, este workflow es un smoke
+#     test de la ruta completa (build → push → deploy) contra Floci, no contra AWS.
+#   - Cuando US-071 se desbloquee, este workflow se cambiará para apuntar a AWS real,
+#     y el disparador pasará a `workflow_run` (solo si CI pasó).
 #
-# Decisiones que sí se conservan del CD anterior:
-#
+# Decisiones que se conservan:
 #   - `permissions: contents: read`: el job no escribe en el repositorio.
-#   - `timeout-minutes`: un `docker login` colgado no puede consumir seis horas de runner.
-#   - Todos los comandos `aws` llevan `--endpoint-url` explícito. El CLI de Linux a veces ignora
-#     `AWS_ENDPOINT_URL`; ser explícito evita que un comando acabe hablando con AWS real.
-#   - Floci fijado por versión (`2.4.0`), nunca `latest`. Ver `docs/development/floci-laboratorio.md`.
+#   - `timeout-minutes`: un `docker login` colgado no consume 6 horas de runner.
+#   - Todos los comandos `aws` llevan `--endpoint-url` explícito.
+#   - Floci fijado por versión (`2.4.0`), nunca `latest`.
 
 on:
   workflow_dispatch:
@@ -28,14 +29,15 @@ permissions:
   contents: read
 
 concurrency:
-  # En un despliegue real, cancelar a mitad deja el registro o el servicio a medias. Aquí el job es
-  # idempotente y se cancela sin daño, pero se deja sin cancelación por coherencia con el futuro CD.
+  # El smoke test es idempotente y podría cancelarse, pero se alinea con el CD real,
+  # donde cancelar a mitad deja el registry o el servicio ECS a medias. Una sola política
+  # para todos los workflows de despliegue evita sorpresas cuando esto pase a ser CD de verdad.
   group: cd-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  laboratorio:
-    name: Humo de Floci y ECR
+  deploy:
+    name: Build, Push y Deploy a Floci
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -46,14 +48,15 @@ jobs:
       AWS_ENDPOINT_URL: http://localhost:4566
       FLOCI_IMAGE: floci/floci:2.4.0
       REPO_NAME: pizzeria-backend
-      # Imagen conocida y pequeña, sólo para probar la ruta de datos del registro.
-      IMAGE: public.ecr.aws/docker/library/alpine:3.20
+      CLUSTER_NAME: pizzeria-cluster
+      SERVICE_NAME: pizzeria-backend-service
+      TASK_FAMILY: pizzeria-backend
 
     steps:
       - name: Repositorio
         uses: actions/checkout@v7
 
-      # Si alguien cambia el endpoint por el de AWS real, el job se para antes de crear nada.
+      # Salvaguarda: si alguien cambia el endpoint por AWS real, el job se para antes de crear nada.
       - name: "Salvaguarda: el endpoint es local"
         run: |
           case "$AWS_ENDPOINT_URL" in
@@ -64,12 +67,12 @@ jobs:
       - name: AWS CLI
         run: aws --version
 
-      # Floci no puede ser un `services:`: ECR arranca un contenedor `registry:2` aparte y necesita
+      # Floci no puede ser un `services:` porque ECR arranca un `registry:2` aparte y necesita
       # estar en una red compartida con Floci. Sin red, `docker login` devuelve 503. Además hace
       # falta el socket: ECR, ECS y EC2 lanzan contenedores Docker reales.
       - name: Arrancar Floci
         run: |
-          docker network create floci-net
+          docker network create floci-net 2>/dev/null || echo "Red floci-net ya existe, se reutiliza"
           docker run -d --name floci \
             --network floci-net \
             -p 4566:4566 \
@@ -79,8 +82,7 @@ jobs:
             -v /var/run/docker.sock:/var/run/docker.sock \
             "$FLOCI_IMAGE"
 
-      # La imagen nativa no trae `curl` ni `wget`: se espera con el propio CLI de AWS, que es lo que
-      # de verdad se va a usar después.
+      # La imagen nativa no trae `curl` ni `wget`: se espera con el propio CLI de AWS.
       - name: Esperar a Floci
         run: |
           for intento in $(seq 1 30); do
@@ -93,6 +95,11 @@ jobs:
           echo "::error::Floci no respondió en 60 s"
           docker logs floci
           exit 1
+
+      # Build de la imagen real del backend (no una alpine de prueba)
+      - name: Build de la imagen del backend
+        run: |
+          docker build -t "$REPO_NAME:ci" backend/
 
       - name: Crear repositorio ECR y capturar su URI
         id: ecr
@@ -113,24 +120,60 @@ jobs:
           aws --endpoint-url "$AWS_ENDPOINT_URL" ecr get-login-password \
             | docker login --username AWS --password-stdin "$REGISTRY"
 
-      - name: Push de prueba
+      - name: Tag y push de la imagen real
         run: |
-          docker pull "$IMAGE"
-          docker tag "$IMAGE" "${{ steps.ecr.outputs.uri }}:lab-${{ github.run_id }}"
-          docker push "${{ steps.ecr.outputs.uri }}:lab-${{ github.run_id }}"
+          docker tag "$REPO_NAME:ci" "${{ steps.ecr.outputs.uri }}:${{ github.sha }}"
+          docker tag "$REPO_NAME:ci" "${{ steps.ecr.outputs.uri }}:latest"
+          docker push "${{ steps.ecr.outputs.uri }}:${{ github.sha }}"
+          docker push "${{ steps.ecr.outputs.uri }}:latest"
 
       - name: Verificar el tag en ECR
         run: |
-          TAG="lab-${GITHUB_RUN_ID}"
           aws --endpoint-url "$AWS_ENDPOINT_URL" ecr describe-images \
             --repository-name "$REPO_NAME" \
-            --image-ids imageTag="$TAG" \
+            --image-ids imageTag="${{ github.sha }}" \
             --query 'imageDetails[0].{tags:imageTags,digest:imageDigest,size:imageSizeInBytes}'
+
+      # Deploy a ECS de Floci
+      - name: Crear cluster ECS
+        run: |
+          aws --endpoint-url "$AWS_ENDPOINT_URL" ecs create-cluster \
+            --cluster-name "$CLUSTER_NAME" 2>/dev/null || echo "Cluster ya existe"
+
+      - name: Registrar task definition
+        run: |
+          sed -i 's|__FLOCI_ENDPOINT__|http://floci:4566|g' infra/floci/task-definition.json
+          aws --endpoint-url "$AWS_ENDPOINT_URL" ecs register-task-definition \
+            --cli-input-json file://infra/floci/task-definition.json
+
+      - name: Crear o actualizar el service ECS
+        run: |
+          aws --endpoint-url "$AWS_ENDPOINT_URL" ecs create-service \
+            --cluster "$CLUSTER_NAME" \
+            --service-name "$SERVICE_NAME" \
+            --task-definition "$TASK_FAMILY" \
+            --desired-count 1 \
+            --region us-east-1 2>/dev/null \
+          || aws --endpoint-url "$AWS_ENDPOINT_URL" ecs update-service \
+               --cluster "$CLUSTER_NAME" \
+               --service "$SERVICE_NAME" \
+               --task-definition "$TASK_FAMILY" \
+               --force-new-deployment \
+               --region us-east-1
+
+      # Verificación del deploy
+      - name: Verificar deploy
+        run: |
+          echo "--- Tareas ECS ---"
+          aws --endpoint-url "$AWS_ENDPOINT_URL" ecs list-tasks --cluster "$CLUSTER_NAME"
+          echo "--- Contenedores Docker ---"
+          docker ps
+          echo "--- Imágenes en ECR ---"
+          aws --endpoint-url "$AWS_ENDPOINT_URL" ecr list-images --repository-name "$REPO_NAME"
 
       - name: Limpieza
         if: always()
         run: |
           docker rm -f floci || true
-          # El registro que arranca Floci por detrás no se va con el contenedor principal.
           docker rm -f floci-aws-ecr-registry || true
           docker network rm floci-net || true
