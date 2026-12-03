@@ -20,7 +20,7 @@
 | `api-contract.md` | ✅ Sprint 1 (US-005) | Contrato HTTP: convenciones, autenticación, catálogo de errores y endpoints |
 | `security.md` | ❌ Sprint 5 (US-044) | Modelo de amenazas y controles |
 | `openapi.json` | ❌ Sprint 5 (US-045) | Snapshot verificable del contrato |
-| ADR | [`ADR-0004`](../adr/0004-estructura-de-paquetes-por-capas.md), [`ADR-0005`](../adr/0005-los-puertos-se-declaran-en-el-dominio.md), [`ADR-0006`](../adr/0006-floci-como-emulador-aws.md), [`ADR-0010`](../adr/0010-versiones-de-java-y-spring-boot.md) | ADR-0001, ADR-0002, ADR-0003 y ADR-0007…ADR-0009 están **referenciadas** en otros documentos pero aún no redactadas. No se enlazan aquí para no crear rutas rotas |
+| ADR | [`ADR-0004`](../adr/0004-estructura-de-paquetes-por-capas.md), [`ADR-0005`](../adr/0005-los-puertos-se-declaran-en-el-dominio.md), [`ADR-0006`](../adr/0006-floci-como-emulador-aws.md), [`ADR-0010`](../adr/0010-versiones-de-java-y-spring-boot.md), [`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md) | ADR-0001, ADR-0002, ADR-0003 y ADR-0007…ADR-0009 están **referenciadas** en otros documentos pero aún no redactadas. No se enlazan aquí para no crear rutas rotas |
 
 ---
 

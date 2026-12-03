@@ -8,6 +8,10 @@
 > **Cómo se comprobó:** lectura del workflow y **ejecución real** del mismo flujo contra
 > `floci/floci:2.4.0` en Windows. La evidencia de cada prueba está en
 > [`floci-laboratorio.md`](floci-laboratorio.md).
+>
+> **Actualizado el 2026-12-03:** el CD de laboratorio vuelve a desplegar, pero **sólo en el ECS de Floci**
+> ([`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md)). §4, §8 y §9 se conservan como
+> registro del estado anterior; el estado vigente está en **§10**.
 
 ---
 
@@ -158,6 +162,11 @@ para que funcione igual en Windows y en el runner Linux.
 
 ## 4. La contradicción de fondo: ECS no es lo que el proyecto decidió
 
+> **Resuelto el 2026-12-03.** El responsable aprobó la opción B **acotada al laboratorio**: ECS se usa
+> sólo en el CD de laboratorio contra Floci y el despliegue real sigue siendo EC2 + systemd (US-072). El ADR
+> que lo decide es [`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md). Lo que sigue es
+> el análisis original, conservado como historial.
+
 `aws-local.md` §2 dice, literalmente, que **no se usa ECS**:
 
 > | **ECS / EKS** | El despliegue es un contenedor en EC2, orquestado por systemd |
@@ -188,6 +197,7 @@ Mientras no se decida, el pipeline no debería desplegar automáticamente. La fo
 ## 5. Qué haría falta, en orden
 
 1. **Decidir ECS vs EC2** (§4) y escribirlo donde corresponda (ADR o corrección de ADR-0006).
+   ✅ Hecho el 2026-12-03: [`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md).
 2. ~~**US-070:** Dockerfile *multi-stage* real + `.dockerignore` coherente + `HEALTHCHECK`.~~
    ✅ Hecho el 2026-11-08 (ver §9).
 3. **US-071:** publicar la imagen en ECR con el URI devuelto por Floci y `uri-style=path`.
@@ -260,6 +270,9 @@ un verde que no despliega nada). Ver el plan de §5.
 ---
 
 ## 8. Estado aplicado (2026-11-08)
+
+> **Histórico.** Este estado se sustituyó el 2026-12-03 por el de §10. Se conserva para explicar por qué
+> el workflow estuvo un tiempo sin desplegar.
 
 Se aplicó la **opción A**: el pipeline deja de desplegar hasta que existan US-070 y US-071. El archivo
 `.github/workflows/cd.yml` quedó así:
@@ -346,3 +359,65 @@ curl localhost:8099/actuator/env     → 404   (no expuesto)
 
 Queda pendiente que el workflow de laboratorio construya **esta** imagen en vez de `alpine`; es un
 cambio de una línea en `.github/workflows/cd.yml` y pertenece a US-071.
+
+---
+
+## 10. Estado vigente (2026-12-03): el CD de laboratorio despliega en el ECS de Floci
+
+> Sustituye a §8 y §9 en lo relativo a «no despliega». La decisión está en
+> [`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md).
+
+El workflow `.github/workflows/cd.yml` volvió a desplegar, con dos límites que ahora son explícitos:
+
+- **Se dispara automáticamente** cuando el workflow `CI` termina en `master`, **sólo si era un push y
+  terminó en verde** (`if: github.event.workflow_run.event == 'push' && ...conclusion == 'success'`).
+- **Sólo contra Floci**; la salvaguarda aborta si `AWS_ENDPOINT_URL` deja de ser local.
+- Construye el commit que verificó CI (`github.event.workflow_run.head_sha`), no la punta de `master`.
+
+### 10.1 Qué hace el job
+
+| Paso | Efecto |
+|---|---|
+| Build de la imagen del backend | `docker build -t pizzeria-backend:ci backend/` (US-070) |
+| ECR | Crea el repositorio, captura el URI que devuelve Floci y publica `latest` + `$GITHUB_SHA` |
+| ECS | Crea el clúster, registra la task definition y crea/actualiza el service |
+| Verificación | Espera al contenedor del task y comprueba `/actuator/health` **dentro** del contenedor |
+| Limpieza | `always()`: borra Floci, su registro ECR y la red |
+
+La task definition vive en `infra/floci/task-definition.json` y recibe el endpoint y un `JWT_SECRET`
+efímero por `sed` antes de registrarse.
+
+### 10.2 Por qué falló la ejecución del 2026-12-03
+
+El paso «Verificar deploy» hacía `docker ps` **una sola vez, inmediatamente después** de
+`create-service`. `create-service` es asíncrono y Floci tarda unos segundos en crear el contenedor:
+
+| Momento | Estado |
+|---|---|
+| `create-service` | `runningCount: 0`, sin contenedor |
+| +2 s | sin contenedor |
+| +4 s | sin contenedor |
+| **+6 s** | `floci-aws-ecs-<id>-pizzeria-backend` en ejecución |
+
+Por eso el paso terminaba en **0 s** con «No se encontró el contenedor de la app», aunque el despliegue
+estuviera arrancando. El log del propio job lo delataba: `floci-aws-ecr-registry` tenía sólo 5 segundos
+de vida, señal de que Floci estaba bajando la imagen para el task en ese momento.
+
+### 10.3 Arreglo aplicado
+
+1. **Espera explícita**: hasta 90 s (45 intentos × 2 s) para que aparezca el contenedor del task.
+2. **Diagnóstico útil si no aparece**: `ecs describe-services`, `ecs list-tasks`, `docker ps -a` y
+   `docker logs floci`. Antes sólo se imprimía `docker ps`, que no muestra contenedores parados.
+3. **Diagnóstico si no responde**: `docker ps -a` y `docker logs` del contenedor, además del fallo.
+
+Verificado el 2026-12-03 contra `floci/floci:2.4.0` en local, con la imagen real del backend publicada en
+el ECR emulado: el task apareció a los pocos segundos, quedó conectado a `floci-net` (resolvía `postgres`
+y `floci` por nombre), `/actuator/health` respondió `UP` dentro del contenedor y `describe-services`
+reportó `runningCount: 1`.
+
+### 10.4 Lo que sigue sin ser un CD real
+
+- No despliega en AWS real: US-072 sigue **bloqueada**.
+- El mecanismo real previsto sigue siendo **EC2 + systemd**, no ECS.
+- El workflow **sí** se dispara con el resultado del CI, pero sigue siendo un laboratorio contra Floci:
+  no hay aprobación de entorno ni se toca AWS real.

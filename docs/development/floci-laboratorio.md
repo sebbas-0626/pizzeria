@@ -147,11 +147,15 @@ Con el estilo por defecto (`hostname`), el URI es
 `000000000000.dkr.ecr.us-east-1.localhost:4566/pizzeria-backend`, que **en Windows no resuelve**
 (`lookup 000000000000.dkr.ecr.us-east-1.localhost: no such host`). Ver §5.2.
 
-### 3.4 ECS — funciona (aunque el proyecto no lo use)
+### 3.4 ECS — funciona y lo usa el CD de laboratorio
 
-El `cd.yml` anterior desplegaba en ECS (hoy está desactivado, ver [`cd-revision.md`](cd-revision.md)
-§8). Floci 2.4.0 lo emula de verdad: registra la definición, crea el servicio y **lanza el
-contenedor**.
+ECS **no** es el mecanismo de despliegue del proyecto: eso sigue siendo un contenedor en EC2 con
+systemd (US-072, bloqueada). Pero el CD de laboratorio (`workflow_run` de CI, sólo si termina en verde en
+`master`) sí lo usa **contra Floci** para ensayar la ruta completa build → push → contenedor →
+`/actuator/health`. Decisión y límites:
+[`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md).
+
+Floci 2.4.0 lo emula de verdad: registra la definición, crea el servicio y **lanza el contenedor**.
 
 ```text
 aws ecs create-cluster --cluster-name pizzeria-cluster         → status ACTIVE
@@ -168,10 +172,13 @@ docker ps
 curl localhost:8080  → 200
 ```
 
-Matiz importante para el despliegue: la tarea corre en **su propia red Docker**, no en la red donde
-esté la aplicación. Si el contenedor desplegado tiene que hablar con Floci (S3/SQS), hay que darle una
-red común (`FLOCI_SERVICES_DOCKER_NETWORK`) o publicar Floci en un nombre alcanzable. No basta con que
-el runner lo vea en `localhost`.
+Matiz importante para el despliegue: la tarea tiene su propia identidad de red, y «funciona en mi
+runner» no implica que resuelva los nombres que necesita. En la verificación del **2026-12-03** el
+contenedor del task apareció conectado a `floci-net` **y** `bridge`, y resolvía `postgres` y `floci` por
+nombre; pero no es algo que se pueda dar por hecho. Si el contenedor desplegado tiene que hablar con
+Floci (S3/SQS) o con la base, compruébalo con `docker inspect` y, si falta, dale una red común
+(`FLOCI_SERVICES_DOCKER_NETWORK`) o publica Floci en un nombre alcanzable. No basta con que el runner lo
+vea en `localhost`.
 
 ### 3.5 EC2 — funciona y lanza un contenedor real
 
