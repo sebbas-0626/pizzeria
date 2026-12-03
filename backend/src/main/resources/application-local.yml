@@ -55,3 +55,39 @@ logging:
   level:
     com.pizzeria: DEBUG
     org.hibernate.SQL: DEBUG
+    # Perfil local: se activa con SPRING_PROFILES_ACTIVE=local
+    # Las variables de entorno tienen prioridad; los valores por defecto son para desarrollo.
+
+    spring:
+      datasource:
+        url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/pizzeria}
+        username: ${SPRING_DATASOURCE_USERNAME:pizzeria_dev}
+        password: ${SPRING_DATASOURCE_PASSWORD:pizzeria_dev}
+        driver-class-name: org.postgresql.Driver
+      jpa:
+        hibernate:
+          ddl-auto: validate
+        show-sql: false
+      flyway:
+        enabled: true
+        locations: classpath:db/migration
+
+    security:
+      jwt:
+        secret: ${JWT_SECRET:cambia_esto_por_un_secreto_de_32_caracteres}
+        expiration-seconds: 3600
+
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: health,info
+      endpoint:
+        health:
+          show-details: when-authorized
+
+    springdoc:
+      api-docs:
+        enabled: true
+      swagger-ui:
+        enabled: true

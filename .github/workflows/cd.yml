@@ -1,27 +1,5 @@
 name: CD · Build, Push y Deploy a Floci
 
-# Este workflow SÍ hace CD real contra Floci:
-#   - Construye la imagen del backend (backend/Dockerfile).
-#   - La publica en el ECR de Floci (registro OCI real).
-#   - La despliega en el ECS de Floci (contenedor Docker real).
-#   - Verifica que el contenedor arranca y responde.
-#
-# Por qué Floci y no el emulador oficial:
-#   - El emulador oficial de AWS NO tiene registro OCI detrás: el push a ECR muere.
-#   - Floci ejecuta contenedores Docker reales para ECR y ECS, así que el deploy es real.
-#
-# Por qué es manual (workflow_dispatch):
-#   - Hasta US-071 no se publica en ECR real. Mientras tanto, este workflow es un smoke
-#     test de la ruta completa (build → push → deploy) contra Floci, no contra AWS.
-#   - Cuando US-071 se desbloquee, este workflow se cambiará para apuntar a AWS real,
-#     y el disparador pasará a `workflow_run` (solo si CI pasó).
-#
-# Decisiones que se conservan:
-#   - `permissions: contents: read`: el job no escribe en el repositorio.
-#   - `timeout-minutes`: un `docker login` colgado no consume 6 horas de runner.
-#   - Todos los comandos `aws` llevan `--endpoint-url` explícito.
-#   - Floci fijado por versión (`2.4.0`), nunca `latest`.
-
 on:
   workflow_dispatch:
 
@@ -29,9 +7,6 @@ permissions:
   contents: read
 
 concurrency:
-  # El smoke test es idempotente y podría cancelarse, pero se alinea con el CD real,
-  # donde cancelar a mitad deja el registry o el servicio ECS a medias. Una sola política
-  # para todos los workflows de despliegue evita sorpresas cuando esto pase a ser CD de verdad.
   group: cd-${{ github.ref }}
   cancel-in-progress: false
 
@@ -39,7 +14,7 @@ jobs:
   deploy:
     name: Build, Push y Deploy a Floci
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     env:
       AWS_ACCESS_KEY_ID: test
@@ -51,12 +26,15 @@ jobs:
       CLUSTER_NAME: pizzeria-cluster
       SERVICE_NAME: pizzeria-backend-service
       TASK_FAMILY: pizzeria-backend
+      POSTGRES_DB: pizzeria
+      POSTGRES_USER: pizzeria_dev
+      POSTGRES_PASSWORD: pizzeria_dev
+      JWT_SECRET: cambia_esto_por_un_secreto_de_32_caracteres
 
     steps:
       - name: Repositorio
         uses: actions/checkout@v7
 
-      # Salvaguarda: si alguien cambia el endpoint por AWS real, el job se para antes de crear nada.
       - name: "Salvaguarda: el endpoint es local"
         run: |
           case "$AWS_ENDPOINT_URL" in
@@ -67,12 +45,31 @@ jobs:
       - name: AWS CLI
         run: aws --version
 
-      # Floci no puede ser un `services:` porque ECR arranca un `registry:2` aparte y necesita
-      # estar en una red compartida con Floci. Sin red, `docker login` devuelve 503. Además hace
-      # falta el socket: ECR, ECS y EC2 lanzan contenedores Docker reales.
+      - name: Crear red Docker compartida
+        run: |
+          docker network create floci-net 2>/dev/null || echo "Red floci-net ya existe"
+
+      - name: Levantar PostgreSQL
+        run: |
+          docker run -d --name postgres \
+            --network floci-net \
+            -e POSTGRES_DB="$POSTGRES_DB" \
+            -e POSTGRES_USER="$POSTGRES_USER" \
+            -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+            postgres:17-alpine
+          for i in $(seq 1 30); do
+            if docker exec postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
+              echo "PostgreSQL listo tras $i intento(s)."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::PostgreSQL no respondió en 30 s"
+          docker logs postgres
+          exit 1
+
       - name: Arrancar Floci
         run: |
-          docker network create floci-net 2>/dev/null || echo "Red floci-net ya existe, se reutiliza"
           docker run -d --name floci \
             --network floci-net \
             -p 4566:4566 \
@@ -82,7 +79,6 @@ jobs:
             -v /var/run/docker.sock:/var/run/docker.sock \
             "$FLOCI_IMAGE"
 
-      # La imagen nativa no trae `curl` ni `wget`: se espera con el propio CLI de AWS.
       - name: Esperar a Floci
         run: |
           for intento in $(seq 1 30); do
@@ -96,7 +92,6 @@ jobs:
           docker logs floci
           exit 1
 
-      # Build de la imagen real del backend (no una alpine de prueba)
       - name: Build de la imagen del backend
         run: |
           docker build -t "$REPO_NAME:ci" backend/
@@ -134,7 +129,6 @@ jobs:
             --image-ids imageTag="${{ github.sha }}" \
             --query 'imageDetails[0].{tags:imageTags,digest:imageDigest,size:imageSizeInBytes}'
 
-      # Deploy a ECS de Floci
       - name: Crear cluster ECS
         run: |
           aws --endpoint-url "$AWS_ENDPOINT_URL" ecs create-cluster \
@@ -161,19 +155,30 @@ jobs:
                --force-new-deployment \
                --region us-east-1
 
-      # Verificación del deploy
-      - name: Verificar deploy
+      - name: Verificar deploy (health check)
         run: |
-          echo "--- Tareas ECS ---"
-          aws --endpoint-url "$AWS_ENDPOINT_URL" ecs list-tasks --cluster "$CLUSTER_NAME"
-          echo "--- Contenedores Docker ---"
-          docker ps
-          echo "--- Imágenes en ECR ---"
-          aws --endpoint-url "$AWS_ENDPOINT_URL" ecr list-images --repository-name "$REPO_NAME"
+          APP_CONTAINER=$(docker ps --filter "name=pizzeria-backend" --format "{{.Names}}" | head -n 1)
+          if [ -z "$APP_CONTAINER" ]; then
+            echo "::error::No se encontró el contenedor de la app"
+            docker ps
+            exit 1
+          fi
+          echo "Contenedor: $APP_CONTAINER"
+          for i in $(seq 1 30); do
+            if docker exec "$APP_CONTAINER" bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"status\":\"UP\"" <&3' 2>/dev/null; then
+              echo "App respondió UP tras $i intento(s)."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::La app no respondió en 90 s"
+          docker logs "$APP_CONTAINER"
+          exit 1
 
       - name: Limpieza
         if: always()
         run: |
           docker rm -f floci || true
+          docker rm -f postgres || true
           docker rm -f floci-aws-ecr-registry || true
           docker network rm floci-net || true
