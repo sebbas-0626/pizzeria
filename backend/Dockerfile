@@ -73,7 +73,7 @@ COPY --from=build --chown=app:app /build/target/pizzeria-backend.jar /app/app.ja
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 
 USER app
-
+# Expone el puerto que escucha Spring Boot. No es obligatorio, pero ayuda a documentar la imagen.
 EXPOSE 8080
 
 # La imagen de Temurin no trae curl ni wget. Bash sí, y /dev/tcp alcanza para preguntar por

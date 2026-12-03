@@ -60,7 +60,7 @@ class LocalEnvFilesTest {
     }
 
     @Test
-    @DisplayName("La plantilla declara las cuatro variables que el compose exige")
+    @DisplayName("La plantilla declara las variables que el compose exige")
     void laPlantillaDeclaraLasVariablesNecesarias() throws Exception {
         // El compose las pide con `${VAR:?mensaje}`, así que si falta una el laboratorio no levanta.
         // Comprobarlo aquí da un mensaje que dice qué falta, en vez de un error de interpolación.
@@ -69,6 +69,7 @@ class LocalEnvFilesTest {
         assertThat(plantilla).contains("POSTGRES_DB=");
         assertThat(plantilla).contains("POSTGRES_USER=");
         assertThat(plantilla).contains("POSTGRES_PASSWORD=");
+        assertThat(plantilla).contains("JWT_SECRET=local-local-local-local-local-local");
         assertThat(plantilla).contains("APP_PORT=");
     }
 

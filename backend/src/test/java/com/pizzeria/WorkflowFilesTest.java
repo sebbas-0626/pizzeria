@@ -36,7 +36,7 @@ class WorkflowFilesTest {
     @Test
     @DisplayName("Los workflows son YAML valido y declaran cuando se disparan")
     void losWorkflowsSonValidos() throws Exception {
-        for (String nombre : List.of("ci.yml", "ci-integration.yml")) {
+        for (String nombre : List.of("ci.yml", "ci-integration.yml", "cd.yml")) {
             Path workflow = RAIZ.resolve(".github/workflows").resolve(nombre);
             assertThat(Files.exists(workflow)).as("existe %s", workflow).isTrue();
 
@@ -108,6 +108,18 @@ class WorkflowFilesTest {
         // pasada pasaría el escaneo sin que nadie se entere.
         assertThat(yaml).contains("gitleaks");
         assertThat(yaml).contains("fetch-depth: 0");
+    }
+
+    @Test
+    @DisplayName("El CD genera el secreto JWT en tiempo de ejecucion y no lo versiona")
+    void elCdGeneraUnSecretoJwtEfimero() throws Exception {
+        String workflow = Files.readString(RAIZ.resolve(".github/workflows/cd.yml"));
+        String taskDefinition = Files.readString(RAIZ.resolve("infra/floci/task-definition.json"));
+
+        assertThat(workflow).contains("openssl rand -hex 32");
+        assertThat(workflow).contains("echo \"::add-mask::$JWT_SECRET\"");
+        assertThat(workflow).contains("s|__JWT_SECRET__|${JWT_SECRET}|g");
+        assertThat(taskDefinition).contains("\"name\": \"JWT_SECRET\", \"value\": \"__JWT_SECRET__\"");
     }
 
     @Test
