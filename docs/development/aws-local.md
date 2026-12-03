@@ -26,6 +26,9 @@ tu aplicación ──► Floci (localhost:4566) ──► S3 · SQS · ECR · EC
                         └── emulados localmente, dentro de tu máquina
 ```
 
+El CD de laboratorio (`cd.yml`) usa además **ECS**, sólo para ensayar la ruta de despliegue en el laboratorio
+([ADR-0011](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md)). La aplicación no habla con ECS.
+
 Acepta **cualquier credencial**: `test` / `test` sirve. No hay que registrarse en nada.
 
 ---
@@ -50,13 +53,21 @@ Floci soporta más de cien servicios. Este proyecto usa **siete**, y no hay que 
 |---|---|
 | **Lambda** | El proyecto no es serverless. La lógica va en el contenedor |
 | **DynamoDB** | La base de datos es **PostgreSQL**. RDBMS relacional, elegido y documentado |
-| **ECS / EKS** | El despliegue es un contenedor en EC2, orquestado por systemd. Floci **sí** emula ECS desde 2.4.0 (verificado), pero el proyecto no lo usa: si alguna vez se cambia, exige ADR nuevo. Ver [`cd-revision.md`](cd-revision.md) §4 |
+| **ECS / EKS como mecanismo de despliegue** | El despliegue real es un contenedor en **EC2 orquestado por systemd** (US-072). Ver la excepción del CD de laboratorio, debajo |
 | **RDS** | Se **evalúa** en US-082, no se usa. En local corre PostgreSQL en Docker |
 | **CloudFront** | US-083 está marcada **Descartada**: el frontend no entra en el MVP |
 | **Secrets Manager** | Sin credenciales de AWS que gestar mientras no haya despliegue real |
 
 > **Emular un servicio que no usamos es ruido.** Se paga en tiempo de arranque y en recursos para
 > comprobar algo que el proyecto no hace.
+
+### Excepción declarada: ECS en el CD de laboratorio
+
+El CD de laboratorio (`.github/workflows/cd.yml`, automático tras un CI verde en `master`) usa el **ECS de Floci** para ensayar la ruta completa
+build → push → contenedor → `/actuator/health`. Eso **no** convierte a ECS en el mecanismo de despliegue
+del proyecto ni autoriza ECS en AWS real: el despliegue real sigue siendo **EC2 + systemd** (US-072,
+bloqueada). Decisión y límites en
+[`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md).
 
 ---
 
@@ -250,6 +261,11 @@ docker push "$URI:v1"
 
 **Esto permite ensayar US-071 entero antes de tocar AWS.**
 
+El workflow de laboratorio [`cd.yml`](../../.github/workflows/cd.yml) aplica exactamente esta ruta: construye la
+imagen del backend, la publica en el ECR emulado y la arranca como task en el **ECS de Floci** para
+comprobar `/actuator/health`. Qué orquesta ese laboratorio y qué **no** autoriza:
+[`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md).
+
 ---
 
 ## 6. La línea que no se cruza
@@ -325,7 +341,7 @@ literales: [`floci-laboratorio.md`](floci-laboratorio.md).
 | S3: bucket, objeto y URL prefirmada con caducidad | ✅ Verificado |
 | SQS: cola, envío y recepción con cuerpo JSON | ✅ Verificado |
 | ECR: crear, login, `docker push` y listar tags | ✅ Verificado, con socket + red + `uri-style=path` |
-| ECS: definición, servicio y contenedor sirviendo HTTP | ✅ Verificado (el proyecto no lo usa, ver §2) |
+| ECS: definición, servicio y contenedor sirviendo HTTP | ✅ Verificado y usado por el CD de laboratorio ([ADR-0011](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md)). No es el mecanismo de despliegue real |
 | EC2: `RunInstances` lanza un contenedor real | ✅ Verificado (IP privada no alcanzable en Docker Desktop) |
 | IAM, STS y CloudWatch Logs | ✅ Verificado (IAM no evalúa políticas) |
 | `endpointOverride` desde el SDK de AWS v2 | ⬜ Pendiente (probado con CLI, no con el SDK) |

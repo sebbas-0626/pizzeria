@@ -1,7 +1,12 @@
 name: CD · Build, Push y Deploy a Floci
 
+# Se dispara cuando el workflow "CI" termina en `master`, y sólo si terminó en verde.
+# Sigue siendo un laboratorio contra Floci: no toca AWS real (ADR-0011).
 on:
-  workflow_dispatch:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [master]
 
 permissions:
   contents: read
@@ -12,6 +17,9 @@ concurrency:
 
 jobs:
   deploy:
+    # `workflow_run` dispara también cuando CI falla. Sólo se despliega si el CI pasó, y sólo
+    # para un push a master (un PR de un fork con rama llamada `master` no debe entrar).
+    if: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' }}
     name: Build, Push y Deploy a Floci
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -33,6 +41,10 @@ jobs:
     steps:
       - name: Repositorio
         uses: actions/checkout@v7
+        with:
+          # En `workflow_run`, `github.sha` es la punta de master, no el commit que verificó CI.
+          # Se construye exactamente el commit que el CI dio por bueno.
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Generar secreto efimero para Floci
         run: |
@@ -122,16 +134,16 @@ jobs:
 
       - name: Tag y push de la imagen real
         run: |
-          docker tag "$REPO_NAME:ci" "${{ steps.ecr.outputs.uri }}:${{ github.sha }}"
+          docker tag "$REPO_NAME:ci" "${{ steps.ecr.outputs.uri }}:${{ github.event.workflow_run.head_sha }}"
           docker tag "$REPO_NAME:ci" "${{ steps.ecr.outputs.uri }}:latest"
-          docker push "${{ steps.ecr.outputs.uri }}:${{ github.sha }}"
+          docker push "${{ steps.ecr.outputs.uri }}:${{ github.event.workflow_run.head_sha }}"
           docker push "${{ steps.ecr.outputs.uri }}:latest"
 
       - name: Verificar el tag en ECR
         run: |
           aws --endpoint-url "$AWS_ENDPOINT_URL" ecr describe-images \
             --repository-name "$REPO_NAME" \
-            --image-ids imageTag="${{ github.sha }}" \
+            --image-ids imageTag="${{ github.event.workflow_run.head_sha }}" \
             --query 'imageDetails[0].{tags:imageTags,digest:imageDigest,size:imageSizeInBytes}'
 
       - name: Crear cluster ECS
@@ -165,13 +177,28 @@ jobs:
 
       - name: Verificar deploy (health check)
         run: |
-          APP_CONTAINER=$(docker ps --filter "name=pizzeria-backend" --format "{{.Names}}" | head -n 1)
+          # `create-service` es asíncrono: Floci tarda unos segundos en crear el contenedor del task.
+          # Comprobarlo en el mismo instante da un falso negativo, así que primero se espera a que exista.
+          APP_CONTAINER=""
+          for i in $(seq 1 45); do
+            APP_CONTAINER=$(docker ps --filter "name=pizzeria-backend" --format "{{.Names}}" | head -n 1)
+            if [ -n "$APP_CONTAINER" ]; then
+              echo "Contenedor tras $i intento(s): $APP_CONTAINER"
+              break
+            fi
+            sleep 2
+          done
+
           if [ -z "$APP_CONTAINER" ]; then
-            echo "::error::No se encontró el contenedor de la app"
-            docker ps
+            echo "::error::El task de ECS no arrancó en 90 s"
+            aws --endpoint-url "$AWS_ENDPOINT_URL" ecs describe-services \
+              --cluster "$CLUSTER_NAME" --services "$SERVICE_NAME" || true
+            aws --endpoint-url "$AWS_ENDPOINT_URL" ecs list-tasks --cluster "$CLUSTER_NAME" || true
+            docker ps -a
+            docker logs floci --tail 100 || true
             exit 1
           fi
-          echo "Contenedor: $APP_CONTAINER"
+
           for i in $(seq 1 30); do
             if docker exec "$APP_CONTAINER" bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"status\":\"UP\"" <&3' 2>/dev/null; then
               echo "App respondió UP tras $i intento(s)."
@@ -180,7 +207,8 @@ jobs:
             sleep 3
           done
           echo "::error::La app no respondió en 90 s"
-          docker logs "$APP_CONTAINER"
+          docker ps -a
+          docker logs "$APP_CONTAINER" || true
           exit 1
 
       - name: Limpieza

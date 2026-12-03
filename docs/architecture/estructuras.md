@@ -344,10 +344,12 @@ pieza de despliegue está bloqueada. Conviene separarlos porque son dos decision
                                           US-072 requiere autorización escrita
 ```
 
-> **Estado (2026-11-08).** El único workflow de CD que existe es `.github/workflows/cd.yml`, es
-> **manual** (`workflow_dispatch`) y **no despliega**: comprueba que Floci y el ECR emulado funcionan,
-> que es la infraestructura que el despliegue necesitará. Lo que falta para convertirlo en un CD real
-> está en [`docs/development/cd-revision.md`](../development/cd-revision.md) §5 y §8.
+> **Estado (2026-12-03).** El único workflow de CD es `.github/workflows/cd.yml` y se dispara **sólo si el
+> CI termina en verde en `master`**. Despliega **sólo en el ECS de Floci** para ensayar la ruta completa
+> build → push → contenedor → `/actuator/health`; **no toca AWS real**. No es el CD de producción: el
+> despliegue real sigue bloqueado en US-072 y su mecanismo previsto es EC2 + systemd. Ver
+> [`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md) y
+> [`cd-revision.md`](../development/cd-revision.md) §10.
 
 ### Por qué dos workflows y no uno
 

@@ -341,7 +341,7 @@ Cada operación declara el suyo en la historia que la crea.
 | Anatomía | Si Docker no está disponible, el test **falla con un mensaje claro**, no se salta en silencio |
 | Imagen | `postgres:17-alpine` con tag **fijado**, nunca `latest` |
 | Emulador AWS | Floci en el puerto 4566; el endpoint se inyecta por variable de entorno ([ADR-0006](../adr/0006-floci-como-emulador-aws.md)). **Guía práctica: [aws-local.md](aws-local.md)** |
-| Servicios que se usan | **S3** (imágenes), **SQS** (mensajería), **ECR** y **EC2** (despliegue), **IAM**, **STS**, **CloudWatch**. Nada más. Ver [aws-local.md §2](aws-local.md) |
+| Servicios que se usan | **S3** (imágenes), **SQS** (mensajería), **ECR** y **EC2** (despliegue), **IAM**, **STS**, **CloudWatch**. Además, **ECS** sólo en el CD de laboratorio. Ver [aws-local.md §2](aws-local.md) y [ADR-0011](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md) |
 | Emulador vs. AWS real | El emulador **no autoriza** nada. Recursos reales siguen exigiendo autorización escrita, presupuesto y alarma de coste (`decisions-pending.md` D14) |
 
 ### 6.4 Reemplazos de Spring Boot 3.4+
