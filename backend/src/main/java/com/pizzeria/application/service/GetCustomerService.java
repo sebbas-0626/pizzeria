@@ -15,6 +15,7 @@ public class GetCustomerService implements GetCustomerUseCase {
 
     private final UserRepositoryPort userRepository;
 
+    //este servicio es el que se encarga de obtener la información del cliente
     @Override
     public User get(Long userId) {
         return userRepository.findById(userId)
