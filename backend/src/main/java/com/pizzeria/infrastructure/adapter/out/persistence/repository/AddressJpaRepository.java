@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
-    /* este método encuentra direcciones por ID de usuario y las ordena por fecha de creación en orden descendente */
+// Consulta las direcciones del usuario ordenadas por fecha de creación (más recientes primero)
 public interface AddressJpaRepository extends JpaRepository<AddressJpaEntity, Long> {
 
     List<AddressJpaEntity> findByUserIdOrderByCreatedAtDesc(Long userId);
