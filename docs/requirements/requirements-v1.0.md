@@ -11,6 +11,9 @@
 > **no se edita aquí**: genera una `requirements-v1.1.md` con su registro de cambios, según la regla
 > anti-contradicción de `AGENTS.md` §1.
 
+> ⚠️ **Sustituido por [`requirements-v2.0.md`](requirements-v2.0.md)** el 2026-12-14. Se conserva como
+> histórico de lo aprobado el 2026-10-17. No se edita.
+
 ---
 
 ## 1. Objetivo del sistema

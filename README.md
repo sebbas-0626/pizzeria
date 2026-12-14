@@ -15,21 +15,23 @@ Java 21 LTS · Spring Boot 4.1 · PostgreSQL 17 · Maven 3.10 · Flyway 12 · JU
 
 ---
 
-> **Estado: en desarrollo — Sprint 1 (S1).** La API todavía **no expone ningún endpoint**: este sprint
-> construye los cimientos (stack, entorno local, esquema de datos y errores). El primer endpoint llega
-> con US-010. Lo que ya funciona se puede comprobar en [Qué hay hecho](#qué-hay-hecho).
+> **Estado: en realineación.** El backend ya expone endpoints de identidad, catálogo y pedidos, pero
+> sobre un modelo anterior al aprobado. El plan vigente es
+> [`requirements-v2.0.md`](docs/requirements/requirements-v2.0.md) y el orden de trabajo está en
+> [`docs/planning/roadmap.md`](docs/planning/roadmap.md). Lo que funciona hoy: [Qué hay hecho](#qué-hay-hecho).
 
 ---
 
 ## Qué es
 
-Una API REST para tomar pedidos de pizzas **para recoger en el local** y pagarlos **en efectivo**.
+Una API REST para tomar pedidos de **pizzas y bebidas** para recoger en el local y pagarlos **en efectivo**.
 
 **No existe, y es una decisión de alcance, no una carencia:**
 
 | No hay | Por qué |
 |---|---|
 | Envíos a domicilio | Fuera del alcance acordado |
+| Direcciones del cliente | Sólo recogida: no hay direcciones ni costo de envío (D2) |
 | Pasarelas de pago | Sólo efectivo en el MVP |
 | Pantalla de cocina | Fuera del alcance |
 | Varias sedes | Una sola sede |
@@ -175,7 +177,8 @@ Detalle: [`docs/development/spring-conventions.md`](docs/development/spring-conv
 
 | Documento | Para qué |
 |---|---|
-| [`docs/requirements/requirements-v1.0.md`](docs/requirements/requirements-v1.0.md) | Las reglas de negocio. **Fuente de verdad nº1** |
+| [`docs/requirements/requirements-v2.0.md`](docs/requirements/requirements-v2.0.md) | Las reglas de negocio vigentes. **Fuente de verdad nº1** |
+| [`docs/planning/`](docs/planning) | Backlog, roadmap y Definition of Done |
 | [`docs/adr/`](docs/adr) | Por qué se eligió cada tecnología |
 | [`docs/architecture/architecture.md`](docs/architecture/architecture.md) | Stack con versiones y diseño de capas |
 | [`docs/architecture/estructuras.md`](docs/architecture/estructuras.md) | Las dos estructuras hexagonales posibles y la arquitectura global del proyecto |
@@ -189,29 +192,28 @@ Detalle: [`docs/development/spring-conventions.md`](docs/development/spring-conv
 
 ## Qué hay hecho
 
-| Sprint 1 | Estado |
+| Módulo | Estado |
 |---|---|
-| US-001 · Stack verificado sobre Java 21 | ✅ |
-| US-002 · Entorno local con Docker Compose | ✅ |
-| US-003 · Esquema de datos con Flyway (9 tablas) | ✅ |
-| US-004 · Errores en `problem+json` con códigos estables | ✅ |
-| US-005 · Documentación OpenAPI con esquema `bearer` | ✅ |
-| US-006 · CI en GitHub Actions | ✅ |
-| US-010…US-013 · Catálogo de pizzas | Pendiente (S2) |
-| US-020…US-023 · Registro, login y autorización | Pendiente (S2 y S4) |
-| US-030…US-038 · Pedidos y cobro | Pendiente (S3, S4) |
+| Base: stack, Docker Compose, Flyway, `problem+json`, `traceId`, CI | ✅ |
+| Identidad: registro, login, perfil y logout | 🟡 Funciona; falta RS256, roles `EMPLOYEE`/`ADMIN` y alta de personal |
+| Catálogo: categorías y productos | 🟡 Lectura pública; faltan presentaciones y CRUD de administración |
+| Pedidos: crear, listar, ver y cancelar | 🟡 Funciona sobre estados antiguos; faltan paginación y foto histórica completa |
+| Cobro en efectivo | ❌ No existe |
+| Bandeja de personal (`/staff`) | ❌ No existe como caso de uso |
+| Esquema `V2` (roles, presentaciones, cobro, escala 0) | ✅ |
+| Documentación v2.0 y planeación | ✅ |
 
-Seguimiento completo: `docs/`
+Seguimiento completo: [`docs/planning/backlog.md`](docs/planning/backlog.md).
 
 ---
 
 ## Reglas que no se saltan
 
-1. **El servidor calcula todos los importes.** Si una petición manda `price` o `total`, se ignoran.
+1. **El servidor calcula todos los importes.** Si una petición manda `price`, `unitPrice` o `total`, se rechaza con `400`.
 2. **Dinero en COP, sin decimales**, con `RoundingMode.UNNECESSARY`: una fracción es un error, no algo
    que redondear.
 3. **Una clave ajena responde 404, no 403**, para no revelar que el recurso existe.
-4. **No hay forma pública de obtener el rol `ADMIN`.** El registro siempre fuerza `CLIENTE`.
+4. **No hay forma pública de obtener los roles `ADMIN` ni `EMPLOYEE`.** El registro siempre fuerza `CUSTOMER`.
 5. **Nada de secretos en el repositorio.** `.env` está en `.gitignore` y CI escanea el historial.
 6. **Los importes se calculan en el servidor.** El cliente nunca envía precios.
 
@@ -220,7 +222,3 @@ Seguimiento completo: `docs/`
 ## Licencia
 
 Uso interno. Backend de un proyecto de portafolio.
-opencode -s ses_e8ec051f7ffeI7lQq3IdZMgTsW
-
-
-opencode -s ses_e75303588ffeHDX2l9IiLEeSJV

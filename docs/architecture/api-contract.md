@@ -1,6 +1,11 @@
 ﻿# Contrato de la API
 
-> Contrato de la API de la pizzería. **Fuente de verdad: [`requirements-v1.0.md`](../requirements/requirements-v1.0.md).**
+> ⚠️ **Desactualizado respecto a [`requirements-v2.0.md`](../requirements/requirements-v2.0.md).**
+> Describe el contrato anterior (products con precio único, estados `RECEIVED…`, `/employee`). Se
+> reescribe en la fase F7 (US-608) junto con `openapi.json`. Hasta entonces, **manda la v2.0**: estados
+> `PENDING → CONFIRMED → READY → DELIVERED`, presentaciones con precio propio y rutas `/staff`.
+>
+> Contrato de la API de la pizzería. **Fuente de verdad: [`requirements-v2.0.md`](../requirements/requirements-v2.0.md).**
 > Especificación legible por máquina (la que Spring genera del código):
 > <http://localhost:8080/v3/api-docs> en local. Su copia versionada, contrastada automáticamente con
 > este documento, llega en **US-045**.

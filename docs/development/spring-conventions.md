@@ -32,7 +32,7 @@ Además, `noHayPaquetesHuerfanos` comprueba que bajo `com.pizzeria` no exista ni
 
 | Excepción | Motivo |
 |---|---|
-| `application` puede usar `@Transactional` | La frontera transaccional es una decisión de aplicación. Se registra en [ADR-0002](../adr/0002-transacciones-en-la-capa-de-aplicacion.md) junto con la alternativa más pura rechazada |
+| `application` puede usar `@Transactional` | La frontera transaccional es una decisión de aplicación. Se registra en ADR-0002 (pendiente de redacción) junto con la alternativa más pura rechazada |
 | `application` puede usar `Clock` (JDK, no Spring) | Es una abstracción estándar, no un framework |
 
 ---
@@ -75,7 +75,7 @@ public final class PlaceOrderUseCase {
 
 ---
 
-## 3. Transacciones ([ADR-0002](../adr/0002-transacciones-en-la-capa-de-aplicacion.md))
+## 3. Transacciones (ADR-0002, pendiente de redacción)
 
 **Una historia de negocio = una transacción.**
 
@@ -107,7 +107,7 @@ public List<OrderSummary> listMyOrders(UUID customerId, PageRequest page) { ... 
 
 ## 4. Persistencia con JPA
 
-### 4.1 Separación de modelos ([ADR-0003](../adr/0003-dominio-separado-de-jpa.md))
+### 4.1 Separación de modelos (ADR-0003, pendiente de redacción)
 
 Las entidades JPA viven **exclusivamente** en `infrastructure.adapter.out.persistence` y **nunca** se exponen fuera de ese paquete.
 

@@ -4,7 +4,9 @@
 
 - **Proyecto:** backend de una pizzería (una sede, pedidos para recogida, pago en efectivo)
 - **Arquitectura:** monolito con arquitectura hexagonal por capas ([ADR-0004](docs/adr/0004-estructura-de-paquetes-por-capas.md))
-- **Estado actual:** fase S1 (fundamentos). La base y el contrato HTTP están; **todavía no hay código de negocio.**
+- **Estado actual:** backend funcional sobre un modelo anterior al aprobado. **F0 (documentación) y F1
+  (esquema `V2`) completadas**; siguiente: F2 (identidad). Ver
+  [`roadmap.md`](docs/planning/roadmap.md) y [`backlog.md`](docs/planning/backlog.md).
 
 ---
 
@@ -14,7 +16,7 @@ Cuando dos documentos se contradigan, gana el primero de esta lista:
 
 | Prioridad | Documento | Qué gobierna |
 |---|---|---|
-| 1 | `docs/requirements/requirements-v1.0.md` (aprobado y congelado) **+ [`requirements-v1.1.md`](docs/requirements/requirements-v1.1.md)** (delta: el rol `EMPLOYEE`) | **Reglas de negocio.** Aprobado explícitamente por el responsable |
+| 1 | [`docs/requirements/requirements-v2.0.md`](docs/requirements/requirements-v2.0.md) (vigente, pendiente de aprobación formal) · [`requirements-v1.0.md`](docs/requirements/requirements-v1.0.md) (histórico congelado) | **Reglas de negocio.** Aprobado explícitamente por el responsable |
 | 2 | `docs/adr/*` | Decisiones técnicas de arquitectura y stack, con sus alternativas |
 | 3 | `docs/architecture/{architecture,data-model,api-contract,security}.md` | Diseño de capas, esquema, contrato HTTP y modelo de amenazas |
 | 4 | `docs/architecture/openapi.json` | Contrato observable, verificado por pruebas |
@@ -67,7 +69,7 @@ com.pizzeria.{domain, application, infrastructure, shared}
 
 | Paquete | Contenido |
 |---|---|
-| `domain.model` · `domain.model.vo` | `Pedido`, `LineaPedido`, `Cliente`, `Producto` y sus objetos de valor (`Email`, `Telefono`, `Precio`) |
+| `domain.model` · `domain.model.vo` | `Order`, `OrderItem`, `User`, `Category`, `Product`, `ProductVariant`, `CashPayment` y sus objetos de valor (`Email`, `Phone`, `Price`) |
 | `domain.exception` | `DomainException`, `ErrorCode` y las excepciones concretas del negocio |
 | `domain.port.in` · `domain.port.out` | Puertos ([ADR-0005](docs/adr/0005-los-puertos-se-declaran-en-el-dominio.md)) |
 | `application.usecase` · `application.service` · `application.dto` | Interfaces de casos de uso, sus implementaciones y los DTOs |
@@ -88,7 +90,7 @@ com.pizzeria.{domain, application, infrastructure, shared}
 | `shared` | `domain.exception`, `shared`, `infrastructure` | `application`, `domain.model`, `domain.port`, `infrastructure.adapter.out` |
 
 - El **SDK de AWS no aparece nunca** en `domain` ni en `application`.
-- Una entidad JPA **nunca** es el modelo de dominio ([ADR-0003](docs/adr/0003-dominio-separado-de-jpa.md)).
+- Una entidad JPA **nunca** es el modelo de dominio (ADR-0003, pendiente de redacción).
 - Los repositorios son **puertos de salida** definidos en `domain.port.out` ([ADR-0005](docs/adr/0005-los-puertos-se-declaran-en-el-dominio.md)).
 
 ### 3.3 Abstracciones
@@ -107,15 +109,18 @@ Si las tres son "no", no se abstrae. En este proyecto **no** existen: CQRS, stra
 
 ## 4. Reglas de negocio innegociables
 
-1. **El servidor calcula todos los importes.** El cliente nunca envía ni decide precio unitario ni total. Si aparece un campo `price`/`total` en la entrada, se ignora y hay un test que lo demuestra.
-2. **El pedido guarda una foto histórica**: nombre de pizza, tamaño, precio unitario, cantidad e importe por línea.
-3. **`BigDecimal` para dinero**, nunca `double` ni `float`. La moneda es **COP (peso colombiano)**: escala **2**, `RoundingMode.UNNECESSARY` explícito y `DECIMAL(10,2)` en PostgreSQL.
+1. **El servidor calcula todos los importes.** El cliente nunca envía ni decide precio unitario ni total. Un campo `price`/`unitPrice`/`total` en la entrada produce `400` y hay un test que lo demuestra.
+2. **El pedido guarda una foto histórica**: nombre del producto, presentación, precio unitario, cantidad e importe por línea.
+3. **`BigDecimal` para dinero**, nunca `double` ni `float`. La moneda es **COP (peso colombiano)**: escala **0**, `RoundingMode.UNNECESSARY` explícito y `NUMERIC(12,0)` en PostgreSQL.
 4. **La máquina de estados vive en el dominio**, no en los controladores (ver diagrama `02-order-state-machine`).
-5. **La propiedad del pedido se verifica en el servidor**, filtrando por `customerId` en la consulta, no comparando después.
-6. **No existe forma pública de registrarse como `ADMIN` ni como `COOK`.** El endpoint de registro ignora cualquier rol recibido y fuerza `CLIENTE`; el personal se da de alta por dentro.
+5. **La propiedad del pedido se verifica en el servidor**, filtrando por `userId` en la consulta, no comparando después.
+6. **No existe forma pública de registrarse como `ADMIN` ni como `EMPLOYEE`.** El endpoint de registro ignora cualquier rol recibido y fuerza `CUSTOMER`; el personal se da de alta por dentro.
 7. **Nada de secretos en el repositorio.** `.env` está en `.gitignore`; sólo se versiona `.env.example`. El CI ejecuta escaneo de secretos.
 8. **Nada de contraseñas, tokens ni pilas de excepciones en los logs.**
 9. **Ningún recurso de AWS con coste sin autorización escrita del responsable.**
+10. **El catálogo es categoría → producto → presentación.** El precio y la disponibilidad viven en la presentación (`product_variants`), nunca en el producto. Una bebida es un producto con presentaciones (`500 ml`, `1.5 L`, `Única`).
+11. **Roles fijos:** `CUSTOMER`, `EMPLOYEE`, `ADMIN`. Sólo un `ADMIN` da de alta personal; no existe registro público de `EMPLOYEE` ni de `ADMIN`.
+12. **Estados del pedido:** `PENDING → CONFIRMED → READY → DELIVERED`, con cancelación desde `PENDING` o `CONFIRMED`. `DELIVERED` sólo se alcanza cobrando.
 
 ---
 
@@ -136,7 +141,7 @@ Detalle completo en [`docs/development/conventions.md`](docs/development/convent
 
 Detalle completo en [`docs/development/spring-conventions.md`](docs/development/spring-conventions.md). Resumen no negociable:
 
-- **Transacciones en los casos de uso** (`application`), no en controladores ni en el dominio ([ADR-0002](docs/adr/0002-transacciones-en-la-capa-de-aplicacion.md)).
+- **Transacciones en los casos de uso** (`application`), no en controladores ni en el dominio (ADR-0002, pendiente de redacción).
 - **Inyección por constructor**, nunca por campo.
 - **`ddl-auto=validate`**. El esquema es sólo de Flyway.
 - **Las migraciones son inmutables.** Una migración aplicada no se edita; se añade una nueva.
