@@ -98,7 +98,8 @@ Todas las versiones de esta tabla son **verificadas**: se leyeron del árbol de 
 | Implementación | Hibernate Validator | 9.1.3.Final | BOM | Implementación de referencia de Bean Validation |
 | Documentación de API | springdoc-openapi (Swagger UI) | **3.1.1** | `pom.xml` (versión explícita) | Genera el OpenAPI 3.1 desde el código. Construido sobre Boot 4.1.0. **Apagado por defecto**, encendido sólo en `local` |
 | Errores HTTP | `ProblemDetail` (RFC 9457) | Framework | US-004 | Formato único `application/problem+json` con `code` estable |
-| Lombok | **No se usa** | — | — | Código explícito ([`conventions.md` §2](../development/conventions.md)) |
+| Lombok | **Permitido fuera del dominio** | BOM | Reduce el boilerplate de entidades JPA y de clases con inyección; **prohibido en `domain`** ([`conventions.md` §2](../development/conventions.md)) |
+| MapStruct | **No se usa** | — | El mapeo es manual en los adaptadores ([`spring-conventions.md`](../development/spring-conventions.md)) |
 
 ### 2.3 Persistencia
 

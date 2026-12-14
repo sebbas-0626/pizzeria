@@ -124,7 +124,7 @@ Si las tres son "no", no se abstrae. En este proyecto **no** existen: CQRS, stra
 Detalle completo en [`docs/development/conventions.md`](docs/development/conventions.md). Resumen no negociable:
 
 - Identificadores en **inglés**; comentarios, Javadoc y documentación en **español**.
-- Sin Lombok. Código explícito.
+- **Lombok sólo fuera del dominio.** Permitido en `application`, `infrastructure` y `shared` (`@Getter`, `@Setter`, `@RequiredArgsConstructor`, `@Slf4j`, `@Builder`). **Prohibido en `domain`**, que es Java puro ([`conventions.md` §2](docs/development/conventions.md)).
 - Sin `System.out`; sólo SLF4J con parametrización (`log.info("Order {} created", id)`), nunca concatenación.
 - Sin números mágicos en el dominio: constantes con nombre (`OrderStatus.MAX_ITEMS_PER_ORDER`).
 - Sin `null` como valor de retorno en puertos; se usa `Optional` o excepciones.
