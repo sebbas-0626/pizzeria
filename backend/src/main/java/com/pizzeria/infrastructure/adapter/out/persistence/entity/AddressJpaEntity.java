@@ -15,7 +15,7 @@ import java.time.Instant;
 @Table(name = "addresses")
 @Getter
 @Setter
-/* esta clase representa una dirección en la base de datos */
+/* esta clase representa una dirección en la base de datos  */
 public class AddressJpaEntity {
 
     @Id
