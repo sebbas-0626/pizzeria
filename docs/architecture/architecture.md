@@ -1,7 +1,7 @@
 # Arquitectura del sistema y tabla de stack
 
 > **Qué gobierna:** el stack tecnológico elegido con sus versiones y el diseño de capas de alto nivel.
-> **Precedencia:** `requirements-v1.0.md` → ADR → este documento → `openapi.json` → convenciones → código (ver `AGENTS.md` §1).
+> **Precedencia:** `requirements-v2.0.md` → ADR → este documento → `openapi.json` → convenciones → código (ver `AGENTS.md` §1).
 > **Alcance:** backend `pizzeria-backend`. El frontend no forma parte del MVP (ver `frontend/README.md`).
 > **Reglas de código:** este documento **no** duplica las convenciones; las cita y las manda a su fuente.
 > Última verificación de la pila: **2026-10-11** (Sprint 1, US-001).
@@ -16,10 +16,10 @@
 | [`estructuras.md`](estructuras.md) | ✅ | Referencia: las dos estructuras hexagonales posibles (la adoptada y la alternativa) y la arquitectura global del proyecto. **No es fuente de verdad** |
 | `data-model.dbml` | ✅ | Boceto del modelo de datos y diferencias frente al SQL desplegable |
 | `aws-local.md` *(en `docs/development/`)* | ✅ | Emulador Floci: servicios usados, arranque y trampas del SDK |
-| `data-model.md` | ❌ Sprint 5 (US-044) | Esquema de datos y su justificación |
-| `api-contract.md` | ✅ Sprint 1 (US-005) | Contrato HTTP: convenciones, autenticación, catálogo de errores y endpoints |
-| `security.md` | ❌ Sprint 5 (US-044) | Modelo de amenazas y controles |
-| `openapi.json` | ❌ Sprint 5 (US-045) | Snapshot verificable del contrato |
+| `data-model.md` | ❌ Fase F7 (US-608) | Esquema de datos y su justificación |
+| `api-contract.md` | ✅ Sprint 1 (US-005) · ⚠️ desactualizado frente a v2.0 | Contrato HTTP: convenciones, autenticación, catálogo de errores y endpoints |
+| `security.md` | ❌ Fase F7 | Modelo de amenazas y controles |
+| `openapi.json` | ❌ Fase F7 (US-605) | Snapshot verificable del contrato |
 | ADR | [`ADR-0004`](../adr/0004-estructura-de-paquetes-por-capas.md), [`ADR-0005`](../adr/0005-los-puertos-se-declaran-en-el-dominio.md), [`ADR-0006`](../adr/0006-floci-como-emulador-aws.md), [`ADR-0010`](../adr/0010-versiones-de-java-y-spring-boot.md), [`ADR-0011`](../adr/0011-ecs-de-floci-para-el-cd-de-laboratorio.md) | ADR-0001, ADR-0002, ADR-0003 y ADR-0007…ADR-0009 están **referenciadas** en otros documentos pero aún no redactadas. No se enlazan aquí para no crear rutas rotas |
 
 ---
@@ -98,7 +98,8 @@ Todas las versiones de esta tabla son **verificadas**: se leyeron del árbol de 
 | Implementación | Hibernate Validator | 9.1.3.Final | BOM | Implementación de referencia de Bean Validation |
 | Documentación de API | springdoc-openapi (Swagger UI) | **3.1.1** | `pom.xml` (versión explícita) | Genera el OpenAPI 3.1 desde el código. Construido sobre Boot 4.1.0. **Apagado por defecto**, encendido sólo en `local` |
 | Errores HTTP | `ProblemDetail` (RFC 9457) | Framework | US-004 | Formato único `application/problem+json` con `code` estable |
-| Lombok | **No se usa** | — | — | Código explícito ([`conventions.md` §2](../development/conventions.md)) |
+| Lombok | **Permitido fuera del dominio** | BOM | Reduce el boilerplate de entidades JPA y de clases con inyección; **prohibido en `domain`** ([`conventions.md` §2](../development/conventions.md)) |
+| MapStruct | **No se usa** | — | El mapeo es manual en los adaptadores ([`spring-conventions.md`](../development/spring-conventions.md)) |
 
 ### 2.3 Persistencia
 
@@ -113,7 +114,7 @@ Todas las versiones de esta tabla son **verificadas**: se leyeron del árbol de 
 | Migraciones | Flyway Core | 12.4.0 | BOM | El esquema es **sólo** de Flyway |
 | Soporte PostgreSQL | `flyway-database-postgresql` | 12.4.0 | BOM | Módulo separado desde Flyway 10 |
 | Generación de esquema | `ddl-auto=validate` | — | `application.yml`, `application-test.yml` | Nunca `create` ni `update` |
-| Dinero en base de datos | `NUMERIC(12,0)` | — | `V1__baseline_schema.sql` (US-003) | COP no tiene decimales: la igualdad `line_total = unit_price * quantity` es exacta |
+| Dinero en base de datos | `NUMERIC(12,0)` | — | `requirements-v2.0.md` RN-IM-05, migración `V2` (US-603) | **La migración `V1` usa `DECIMAL(10,2)` y es incorrecta**: V2 lo corrige. COP no tiene decimales: la igualdad `line_total = unit_price * quantity` es exacta |
 
 ### 2.4 Operación y observabilidad
 

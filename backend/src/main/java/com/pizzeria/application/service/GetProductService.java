@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
+/* Este servicio es responsable de obtener un producto por su ID */
 public class GetProductService implements GetProductUseCase {
 
     private final ProductRepositoryPort productRepository;

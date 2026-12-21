@@ -1,6 +1,11 @@
 // ============================================================
 // PIZZERIA - Database Schema
 // DBML for dbdiagram.io
+//
+// ⚠️ DESACTUALIZADO frente a docs/requirements/requirements-v2.0.md.
+// Refleja el esquema V1 (CLIENTE/COOK, RECEIVED..., DECIMAL(10,2), sin presentaciones
+// ni cobro). La migración V2 ya está aplicada en base (US-603); este dibujo se
+// actualiza en la fase F7 (US-608).
 // ============================================================
 
 // ---------- ENUMS ----------

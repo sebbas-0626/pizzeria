@@ -6,11 +6,16 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "addresses")
+@Getter
+@Setter
+/* esta clase representa una dirección en la base de datos  */
 public class AddressJpaEntity {
 
     @Id
@@ -41,21 +46,4 @@ public class AddressJpaEntity {
 
     // La columna is_default no se mapea: sin requisito que la defina, se queda en el valor por
     // defecto de la base y nadie la escribe. Mapearla sólo para escribir false sería ruido.
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public Long getUserId() { return userId; }
-    public void setUserId(Long userId) { this.userId = userId; }
-    public String getAlias() { return alias; }
-    public void setAlias(String alias) { this.alias = alias; }
-    public String getStreet() { return street; }
-    public void setStreet(String street) { this.street = street; }
-    public String getCity() { return city; }
-    public void setCity(String city) { this.city = city; }
-    public String getNeighborhood() { return neighborhood; }
-    public void setNeighborhood(String neighborhood) { this.neighborhood = neighborhood; }
-    public String getReference() { return reference; }
-    public void setReference(String reference) { this.reference = reference; }
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

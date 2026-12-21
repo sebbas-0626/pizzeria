@@ -34,13 +34,13 @@ Nada de esto bloquea el desarrollo del backend.
 ## 4. Reglas para cuando llegue el momento
 
 - El frontend **consume** la API. Nunca se modifica `backend/` desde aquí.
-- El contrato es [`docs/architecture/api-contract.md`](../docs/architecture/api-contract.md) y su snapshot `openapi.json`.
+- El contrato es [`docs/architecture/api-contract.md`](../docs/architecture/api-contract.md); su snapshot `openapi.json` se versiona en la fase F7 (US-605).
 - Ningún secreto del backend se replica en el cliente.
 - El despliegue del frontend en AWS requiere autorización, igual que el backend (ver [`docs/planning/decisions-pending.md`](../docs/planning/decisions-pending.md) D14).
 
 ## 5. Historia relacionada
 
-- **US-083** — Frontend estático en S3 + CloudFront. Marcada como **fuera del MVP** en [`docs/planning/backlog.md`](../docs/planning/backlog.md) §3.9.
+- **US-083** — Frontend estático en S3 + CloudFront. **Fuera del MVP** según [`requirements-v2.0.md`](../docs/requirements/requirements-v2.0.md) §9.
 
 ---
 

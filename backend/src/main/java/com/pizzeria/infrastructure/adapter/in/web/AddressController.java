@@ -27,6 +27,12 @@ public class AddressController {
     private final ListAddressesUseCase listAddressesUseCase;
 
     @PostMapping
+    /**
+     *este controller se encarga de crear una nueva direccion
+     * @param request the address creation request
+     * @param authentication the authentication object containing the user details
+     * @return the created address response
+     */
     public ResponseEntity<AddressResponse> create(@Valid @RequestBody CreateAddressRequest request,
                                                   Authentication authentication) {
         Long userId = (Long) authentication.getPrincipal();
