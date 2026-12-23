@@ -111,6 +111,21 @@ curl http://localhost:8080/api/v1/pizzas
 Es **idempotente**: cargarlo dos veces no duplica nada. Y **no borra** lo que haya, sólo añade. Para
 empezar de cero, `reset`.
 
+### Usuarios locales de ejemplo
+
+La API actual (modelo v1) no tiene endpoint para dar de alta personal: el registro público siempre crea
+`CLIENTE`. Hasta F2 (US-104), el seed siembra dos usuarios de laboratorio para poder probar el panel de
+personal (`/personal/pedidos`):
+
+| Rol | Correo | Clave local |
+|---|---|---|
+| `ADMIN` | `admin@pizzeria.local` | `AdminLocal2026` |
+| `EMPLOYEE` | `empleado@pizzeria.local` | `EmpleadoLocal2026` |
+
+**Son credenciales de mentira para el laboratorio local**: no existen fuera de esta máquina y no deben
+reutilizarse. El `ADMIN` actual sólo puede acceder a la bandeja del personal; el CRUD de catálogo y el
+alta de personal llegan con F2–F3.
+
 ### Respaldar antes de tocar nada
 
 ```powershell
