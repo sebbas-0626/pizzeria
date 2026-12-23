@@ -1,0 +1,49 @@
+.profile-page {
+  display: grid;
+  justify-items: center;
+}
+
+.profile-card {
+  width: min(620px, 100%);
+  padding: 2rem;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-radius);
+  background: var(--brand-surface);
+  box-shadow: var(--brand-shadow);
+}
+
+.profile-card h1 {
+  margin-top: 0.35rem;
+  font-size: 2rem;
+}
+
+.profile-data {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+}
+
+.profile-data div {
+  display: grid;
+  gap: 0.2rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.profile-data div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.profile-data dt {
+  color: var(--brand-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-data dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

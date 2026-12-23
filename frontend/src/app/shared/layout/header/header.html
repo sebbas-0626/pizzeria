@@ -1,0 +1,48 @@
+<header class="app-header">
+  <a class="brand" routerLink="/" aria-label="Pizzería, ir al menú">
+    <span class="brand-mark" aria-hidden="true">
+      <mat-icon>local_pizza</mat-icon>
+    </span>
+    <span class="brand-name">Pizzería</span>
+  </a>
+
+  <nav class="nav" aria-label="Navegación principal">
+    <a
+      mat-button
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      Menú
+    </a>
+    @if (session.isAuthenticated()) {
+      <a mat-button routerLink="/pedidos" routerLinkActive="active">Mis pedidos</a>
+    }
+    @if (session.isStaff()) {
+      <a mat-button routerLink="/personal/pedidos" routerLinkActive="active">Personal</a>
+    }
+  </nav>
+
+  <span class="spacer"></span>
+
+  <a mat-icon-button routerLink="/carrito" class="cart-link" [attr.aria-label]="cartLabel()">
+    <mat-icon aria-hidden="true">shopping_cart</mat-icon>
+    @if (cart.totalItems() > 0) {
+      <span class="cart-badge" aria-hidden="true">{{ cart.totalItems() }}</span>
+    }
+  </a>
+
+  @if (session.isAuthenticated()) {
+    <a mat-button routerLink="/perfil" class="account-link" aria-label="Mi perfil">
+      <mat-icon aria-hidden="true">account_circle</mat-icon>
+      <span class="account-email">{{ session.session()?.email }}</span>
+    </a>
+    <button mat-button type="button" class="logout-button" (click)="logout()">
+      <mat-icon aria-hidden="true">logout</mat-icon>
+      <span class="logout-label">Salir</span>
+    </button>
+  } @else {
+    <a mat-button routerLink="/login">Iniciar sesión</a>
+    <a mat-button routerLink="/registro" class="register-link">Crear cuenta</a>
+  }
+</header>

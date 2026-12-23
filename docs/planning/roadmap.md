@@ -1,6 +1,6 @@
 # Roadmap
 
-> Orden de ejecución del backend hacia `requirements-v2.0.md`.
+> Orden de ejecución del backend hacia `requirements-v2.1.md` (las fases F0–F7 son las de la v2.0; F8 es el frontend de la v2.1).
 > Sin fechas: cada fase termina cuando su criterio de salida se cumple y `./mvnw verify` está en verde.
 > El detalle de cada historia vive en [`backlog.md`](backlog.md).
 
@@ -16,6 +16,8 @@ F0 Documentación
  └─► F1 Esquema
        ├─► F2 Identidad ─────────────┐
        └─► F3 Catálogo ──► F4 Pedidos ┴─► F5 Cobro ──► F6 Personal ──► F7 Cierre
+
+F8 Frontend (v2.1): en paralelo a F2–F7; US-705 adapta la API cuando F5/F6 estén cerradas
 ```
 
 `F2` y `F3` pueden ir en paralelo: no comparten tablas salvo `users`.
@@ -88,8 +90,21 @@ F0 Documentación
 
 ---
 
+## F8 · Frontend (v2.1)
+
+| | |
+|---|---|
+| **Entrega** | SPA Angular 22 en `frontend/`: US-701 ✅ (base, identidad y catálogo), US-702 ✅ (carrito y pedidos del cliente), US-703 ✅ (bandeja del personal) y US-705 (adaptación al contrato v2.0) |
+| **Criterio de salida** | `npm run lint`, `npm test` y `npm run build` en verde; flujo cliente → personal funcionando contra la API local; sin referencias a la API v1 tras US-705 |
+| **Riesgo** | Medio: se construye sobre la API v1 y necesita la adaptación US-705 cuando F2–F6 cierren. Las pantallas de administración del catálogo esperan a F2–F3 |
+
+F8 avanza en paralelo a F2–F6: la capa de servicios del frontend (`core/api` y servicios por feature) es
+la única que conoce rutas y modelos, para que el paso a la API v2.0 no obligue a rehacer pantallas.
+
+---
+
 ## Qué no se hace
 
-Todo lo de `requirements-v2.0.md` §9: domicilio, pasarelas, imágenes en S3, notificaciones, cupones,
-inventario, facturación electrónica y refresh token. Si alguna aparece en una conversación, primero se
-aprueba una versión nueva de los requisitos.
+Todo lo de `requirements-v2.1.md` §9: domicilio, pasarelas, imágenes en S3, notificaciones, cupones,
+inventario, facturación electrónica, refresh token y despliegue del frontend en AWS. Si alguna aparece en
+una conversación, primero se aprueba una versión nueva de los requisitos.

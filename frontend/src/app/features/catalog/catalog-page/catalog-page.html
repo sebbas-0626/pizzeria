@@ -1,0 +1,107 @@
+<section class="page catalog">
+  <header class="hero">
+    <p class="eyebrow">Recogida en el local · Pago en efectivo</p>
+    <h1>Nuestra carta</h1>
+    <p class="hero-copy">
+      Elige tus pizzas y bebidas. Preparamos tu pedido para que lo recojas recién hecho.
+    </p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filtrar por categoría">
+    <button
+      type="button"
+      class="filter-chip"
+      [class.filter-chip--active]="selectedCategoryId() === null"
+      [attr.aria-pressed]="selectedCategoryId() === null"
+      (click)="selectCategory(null)"
+    >
+      Todos
+    </button>
+    @for (category of categories(); track category.id) {
+      <button
+        type="button"
+        class="filter-chip"
+        [class.filter-chip--active]="selectedCategoryId() === category.id"
+        [attr.aria-pressed]="selectedCategoryId() === category.id"
+        (click)="selectCategory(category.id)"
+      >
+        {{ category.name }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="state" role="status">
+      <mat-spinner diameter="40" />
+      <p>Cargando el menú…</p>
+    </div>
+  } @else if (error(); as message) {
+    <div class="state state--error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="reload()">Reintentar</button>
+    </div>
+  } @else if (products().length === 0) {
+    <div class="state">
+      <mat-icon aria-hidden="true">restaurant_menu</mat-icon>
+      <p>No hay productos disponibles en esta categoría.</p>
+    </div>
+  } @else {
+    <p class="result-count">
+      {{ totalElements() }} {{ totalElements() === 1 ? 'producto' : 'productos' }}
+    </p>
+
+    <div class="product-grid">
+      @for (product of products(); track product.id) {
+        <mat-card class="product-card" appearance="outlined">
+          <a
+            class="product-art"
+            [routerLink]="['/productos', product.id]"
+            [attr.aria-label]="'Ver detalle de ' + product.name"
+          >
+            @if (product.imageUrl) {
+              <img [src]="product.imageUrl" alt="" />
+            } @else {
+              <mat-icon aria-hidden="true">local_pizza</mat-icon>
+            }
+          </a>
+          <mat-card-content>
+            <h2 class="product-name">
+              <a [routerLink]="['/productos', product.id]">{{ product.name }}</a>
+            </h2>
+            <p class="product-description">{{ product.description || 'Sin descripción' }}</p>
+          </mat-card-content>
+          <mat-card-actions>
+            <span class="product-price">{{ product.price | cop }}</span>
+            <button mat-flat-button type="button" (click)="addToCart(product)">
+              <mat-icon aria-hidden="true">add_shopping_cart</mat-icon>
+              Agregar
+            </button>
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <nav class="pager" aria-label="Paginación del catálogo">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="currentPage() === 0"
+          (click)="goToPage(currentPage() - 1)"
+        >
+          Anterior
+        </button>
+        <span>Página {{ currentPage() + 1 }} de {{ totalPages() }}</span>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="currentPage() >= totalPages() - 1"
+          (click)="goToPage(currentPage() + 1)"
+        >
+          Siguiente
+        </button>
+      </nav>
+    }
+  }
+</section>

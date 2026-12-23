@@ -1,0 +1,198 @@
+<section class="page cart-page">
+  <header class="page-head">
+    <p class="eyebrow">Tu pedido</p>
+    <h1>Carrito</h1>
+    <p class="page-copy">
+      Revisa los productos antes de confirmar. El total se calcula en el servidor al crear el
+      pedido.
+    </p>
+  </header>
+
+  @if (cart.isEmpty()) {
+    <div class="state">
+      <mat-icon aria-hidden="true">shopping_cart</mat-icon>
+      <p>Tu pedido está vacío.</p>
+      <a mat-flat-button routerLink="/">Volver al menú</a>
+    </div>
+  } @else {
+    <div class="cart-layout">
+      <div class="cart-lines">
+        @for (item of cart.items(); track item.productId) {
+          <article class="cart-line">
+            <div class="line-info">
+              <h2>
+                <a [routerLink]="['/productos', item.productId]">{{ item.name }}</a>
+              </h2>
+              <p class="line-price">{{ item.price | cop }} c/u</p>
+            </div>
+
+            <div class="line-quantity" role="group" [attr.aria-label]="'Cantidad de ' + item.name">
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'Quitar una unidad de ' + item.name"
+                (click)="cart.decrement(item.productId)"
+              >
+                <mat-icon aria-hidden="true">remove</mat-icon>
+              </button>
+              <span class="quantity-value" aria-live="polite">{{ item.quantity }}</span>
+              <button
+                mat-icon-button
+                type="button"
+                [disabled]="item.quantity >= maxQuantity"
+                [attr.aria-label]="'Agregar una unidad de ' + item.name"
+                (click)="cart.increment(item.productId)"
+              >
+                <mat-icon aria-hidden="true">add</mat-icon>
+              </button>
+            </div>
+
+            <button
+              mat-icon-button
+              type="button"
+              class="remove-button"
+              [attr.aria-label]="'Eliminar ' + item.name + ' del pedido'"
+              (click)="cart.remove(item.productId)"
+            >
+              <mat-icon aria-hidden="true">delete_outline</mat-icon>
+            </button>
+          </article>
+        }
+
+        <a mat-button routerLink="/" class="continue-link">
+          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+          Seguir viendo el menú
+        </a>
+      </div>
+
+      <aside class="checkout-card">
+        <h2>Confirmar pedido</h2>
+        <p class="checkout-hint">Recogida en el local · Pago en efectivo</p>
+
+        @if (submitError(); as error) {
+          <p class="notice notice--error" role="alert">{{ error }}</p>
+        }
+
+        <div class="checkout-form" [formGroup]="orderForm">
+          <mat-form-field appearance="outline">
+            <mat-label>Notas para la pizzería (opcional)</mat-label>
+            <textarea matInput formControlName="notes" rows="2" maxlength="300"></textarea>
+          </mat-form-field>
+
+          <fieldset class="address-section">
+            <legend>Dirección de contacto</legend>
+            <p class="field-hint">La API actual exige una dirección para registrar el pedido.</p>
+
+            @if (addressesLoading()) {
+              <div class="inline-state" role="status">
+                <mat-spinner diameter="22" />
+                Cargando direcciones…
+              </div>
+            } @else {
+              @if (addressesError(); as error) {
+                <p class="notice notice--error" role="alert">{{ error }}</p>
+              }
+
+              @if (addresses().length > 0) {
+                <mat-radio-group
+                  [value]="selectedAddressId()"
+                  (change)="selectAddress($event)"
+                  aria-label="Dirección para el pedido"
+                  class="address-list"
+                >
+                  @for (address of addresses(); track address.id) {
+                    <mat-radio-button [value]="address.id" class="address-option">
+                      <span class="address-alias">{{ address.alias }}</span>
+                      <span class="address-detail">{{ address.street }}, {{ address.city }}</span>
+                    </mat-radio-button>
+                  }
+                </mat-radio-group>
+              }
+
+              <button mat-stroked-button type="button" (click)="toggleAddressForm()">
+                <mat-icon aria-hidden="true">{{
+                  showAddressForm() ? 'expand_less' : 'add'
+                }}</mat-icon>
+                {{ showAddressForm() ? 'Ocultar formulario' : 'Añadir dirección' }}
+              </button>
+            }
+          </fieldset>
+
+          @if (showAddressForm()) {
+            <form
+              class="address-form"
+              [formGroup]="addressForm"
+              (ngSubmit)="createAddress()"
+              novalidate
+            >
+              <p class="form-title">Nueva dirección</p>
+
+              @if (addressFormError(); as error) {
+                <p class="notice notice--error" role="alert">{{ error }}</p>
+              }
+
+              <mat-form-field appearance="outline">
+                <mat-label>Alias</mat-label>
+                <input matInput formControlName="alias" placeholder="Casa" />
+                @if (addressForm.controls.alias.touched && addressForm.controls.alias.invalid) {
+                  <mat-error>Escribe un alias (máximo 50 caracteres).</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Calle y número</mat-label>
+                <input matInput formControlName="street" autocomplete="street-address" />
+                @if (addressForm.controls.street.touched && addressForm.controls.street.invalid) {
+                  <mat-error>Escribe la dirección (máximo 200 caracteres).</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Ciudad</mat-label>
+                <input matInput formControlName="city" autocomplete="address-level2" />
+                @if (addressForm.controls.city.touched && addressForm.controls.city.invalid) {
+                  <mat-error>Escribe la ciudad (máximo 100 caracteres).</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Barrio (opcional)</mat-label>
+                <input matInput formControlName="neighborhood" />
+                @if (
+                  addressForm.controls.neighborhood.touched &&
+                  addressForm.controls.neighborhood.invalid
+                ) {
+                  <mat-error>Máximo 100 caracteres.</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Referencia (opcional)</mat-label>
+                <input matInput formControlName="reference" />
+                @if (
+                  addressForm.controls.reference.touched && addressForm.controls.reference.invalid
+                ) {
+                  <mat-error>Máximo 500 caracteres.</mat-error>
+                }
+              </mat-form-field>
+
+              <button mat-flat-button type="submit" [disabled]="creatingAddress()">
+                {{ creatingAddress() ? 'Guardando…' : 'Guardar dirección' }}
+              </button>
+            </form>
+          }
+
+          <button
+            mat-flat-button
+            type="button"
+            class="submit-button"
+            [disabled]="submitting() || selectedAddressId() === null"
+            (click)="submitOrder()"
+          >
+            {{ submitting() ? 'Creando pedido…' : 'Confirmar pedido' }}
+          </button>
+        </div>
+      </aside>
+    </div>
+  }
+</section>

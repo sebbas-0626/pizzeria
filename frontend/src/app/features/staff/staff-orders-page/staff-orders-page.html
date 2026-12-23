@@ -1,0 +1,140 @@
+<section class="page staff-page">
+  <header class="page-head">
+    <p class="eyebrow">Personal</p>
+    <h1>Bandeja de pedidos</h1>
+    <p class="page-copy">
+      Revisa los pedidos recibidos y avanza su estado. Las acciones disponibles dependen de cada
+      estado.
+    </p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filtrar pedidos por estado">
+    @for (filter of filters; track filter.value) {
+      <button
+        type="button"
+        class="filter-chip"
+        [class.filter-chip--active]="selectedStatus() === filter.value"
+        [attr.aria-pressed]="selectedStatus() === filter.value"
+        (click)="selectStatus(filter.value)"
+      >
+        {{ filter.label }}
+      </button>
+    }
+    <button mat-stroked-button type="button" class="refresh-button" (click)="load()">
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      Actualizar
+    </button>
+  </div>
+
+  @if (feedback(); as message) {
+    <p class="notice notice--ok" role="status">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="notice notice--error" role="alert">{{ message }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state" role="status">
+      <mat-spinner diameter="40" />
+      <p>Cargando pedidos…</p>
+    </div>
+  } @else if (orders().length === 0) {
+    <div class="state">
+      <mat-icon aria-hidden="true">receipt_long</mat-icon>
+      <p>No hay pedidos para este filtro.</p>
+    </div>
+  } @else {
+    <div class="staff-orders">
+      @for (order of orders(); track order.id) {
+        <article class="staff-order">
+          <header class="order-head">
+            <div>
+              <p class="order-id">Pedido #{{ order.id }}</p>
+              <p class="order-date">
+                {{ order.createdAt | date: 'medium' }} · Cliente #{{ order.userId }}
+              </p>
+            </div>
+            <span [class]="'status-chip status-chip--' + orderStatusTone(order.status)">
+              {{ orderStatusLabel(order.status) }}
+            </span>
+          </header>
+
+          <ul class="order-items">
+            @for (item of order.items; track item.id) {
+              <li>
+                <span>
+                  Producto #{{ item.productId }} × {{ item.quantity }}
+                  @if (item.notes) {
+                    <small class="item-notes">Nota: {{ item.notes }}</small>
+                  }
+                </span>
+                <span class="item-subtotal">{{ item.subtotal | cop }}</span>
+              </li>
+            }
+          </ul>
+
+          @if (order.notes) {
+            <p class="order-notes"><strong>Notas:</strong> {{ order.notes }}</p>
+          }
+
+          <div class="order-footer">
+            <span>Pago: {{ paymentMethodLabel(order.paymentMethod) }}</span>
+            <strong>{{ order.total | cop }}</strong>
+          </div>
+
+          @if (pendingConfirmation(); as pending) {
+            @if (pending.orderId === order.id) {
+              <div class="confirm-panel" role="alertdialog" aria-label="Confirmar acción">
+                <p>{{ staffActionConfirmMessage(pending.action, order.id) }}</p>
+                <div class="confirm-actions">
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="busyOrderId() === order.id"
+                    (click)="confirmPending()"
+                  >
+                    Sí, continuar
+                  </button>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="busyOrderId() === order.id"
+                    (click)="dismissPending()"
+                  >
+                    Volver
+                  </button>
+                </div>
+              </div>
+            }
+          }
+
+          @if (staffActionsFor(order.status).length > 0) {
+            <div class="order-actions">
+              @for (action of staffActionsFor(order.status); track action) {
+                @if (action === 'cancel') {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="busyOrderId() === order.id"
+                    (click)="runAction(order, action)"
+                  >
+                    {{ staffActionLabel(action) }}
+                  </button>
+                } @else {
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="busyOrderId() === order.id"
+                    (click)="runAction(order, action)"
+                  >
+                    {{ staffActionLabel(action) }}
+                  </button>
+                }
+              }
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

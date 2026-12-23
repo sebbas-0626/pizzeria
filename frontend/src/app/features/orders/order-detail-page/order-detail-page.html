@@ -1,0 +1,116 @@
+<section class="page order-detail">
+  <a mat-button routerLink="/pedidos" class="back-link">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Volver a mis pedidos
+  </a>
+
+  @if (loading()) {
+    <div class="state" role="status">
+      <mat-spinner diameter="40" />
+      <p>Cargando el pedido…</p>
+    </div>
+  } @else if (error(); as message) {
+    <div class="state state--error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (order(); as item) {
+    <header class="detail-head">
+      <div>
+        <p class="eyebrow">Pedido</p>
+        <h1>Pedido #{{ item.id }}</h1>
+        <p class="page-copy">
+          {{ item.createdAt | date: 'medium' }} · {{ paymentMethodLabel(item.paymentMethod) }}
+        </p>
+      </div>
+      <span [class]="'status-chip status-chip--' + orderStatusTone(item.status)">
+        {{ orderStatusLabel(item.status) }}
+      </span>
+    </header>
+
+    @if (justCreated()) {
+      <p class="notice notice--ok" role="status">
+        Pedido creado correctamente. Recógelo en el local cuando esté listo.
+      </p>
+    }
+    @if (actionError(); as message) {
+      <p class="notice notice--error" role="alert">{{ message }}</p>
+    }
+
+    <div class="detail-layout">
+      <article class="order-card">
+        <h2>Productos</h2>
+        <ul class="item-list">
+          @for (line of item.items; track line.id) {
+            <li class="item-line">
+              <div>
+                <p class="item-name">Producto #{{ line.productId }} × {{ line.quantity }}</p>
+                <p class="item-unit">{{ line.unitPrice | cop }} c/u</p>
+                @if (line.notes) {
+                  <p class="item-notes">Nota: {{ line.notes }}</p>
+                }
+              </div>
+              <span class="item-subtotal">{{ line.subtotal | cop }}</span>
+            </li>
+          }
+        </ul>
+
+        @if (item.notes) {
+          <p class="order-notes"><strong>Notas:</strong> {{ item.notes }}</p>
+        }
+      </article>
+
+      <aside class="summary-card">
+        <h2>Resumen</h2>
+        <dl class="summary-list">
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{{ item.subtotal | cop }}</dd>
+          </div>
+          @if (item.deliveryFee > 0) {
+            <div>
+              <dt>Domicilio</dt>
+              <dd>{{ item.deliveryFee | cop }}</dd>
+            </div>
+          }
+          <div class="summary-total">
+            <dt>Total</dt>
+            <dd>{{ item.total | cop }}</dd>
+          </div>
+        </dl>
+
+        @if (canCancelOwnOrder(item.status)) {
+          @if (confirmingCancel()) {
+            <div class="confirm-panel">
+              <p>¿Seguro que quieres cancelar el pedido #{{ item.id }}?</p>
+              <div class="confirm-actions">
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="cancelling()"
+                  (click)="cancelOrder()"
+                >
+                  {{ cancelling() ? 'Cancelando…' : 'Sí, cancelar' }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="cancelling()"
+                  (click)="dismissCancel()"
+                >
+                  No
+                </button>
+              </div>
+            </div>
+          } @else {
+            <button mat-stroked-button type="button" class="cancel-button" (click)="askCancel()">
+              <mat-icon aria-hidden="true">cancel</mat-icon>
+              Cancelar pedido
+            </button>
+          }
+        }
+      </aside>
+    </div>
+  }
+</section>

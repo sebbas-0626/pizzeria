@@ -1,6 +1,6 @@
 # Backlog
 
-> Fuente: [`requirements-v2.0.md`](../requirements/requirements-v2.0.md).
+> Fuente: [`requirements-v2.1.md`](../requirements/requirements-v2.1.md).
 > Regla: **ninguna historia sin requisito** (§10 de los requisitos).
 > Estado: `Pendiente` · `En curso` · `Hecha` · `Bloqueada`. Nada se marca `Hecha` sin cumplir
 > [`definition-of-done.md`](definition-of-done.md).
@@ -95,6 +95,16 @@
 | US-609 | Humo end-to-end contra el entorno local | RNF-05 | US-402 | Cliente pide → personal confirma → listo → cobra, con `smoke-test.ps1` | Pendiente |
 | US-610 | Migración `V3` (**contract**): retirar `addresses`, `ingredients`, `product_ingredients`, `orders.address_id`, `orders.delivery_fee`, `products.price` y los valores viejos de rol y estado | D2, D4, D13 | US-503, US-402 | `ddl-auto=validate` verde sin esas columnas; no queda `CLIENTE`, `COOK`, `RECEIVED` ni `IN_PREPARATION` en código ni en migraciones | Pendiente |
 
+## Fase 8 — Frontend (v2.1)
+
+| ID | Historia | Requisito | Depende de | Criterio de aceptación | Estado |
+|---|---|---|---|---|---|
+| US-701 | Base Angular 22 en `frontend/`: sesión JWT, registro, login, perfil, menú por categorías y detalle | RF-FE-01…07 | — (API v1 actual) | ADR-0012 y requirements v2.1; `npm run lint`, `npm test` (32 pruebas) y `npm run build` en verde; auth y catálogo funcionan con el proxy de desarrollo | Hecha |
+| US-702 | Carrito y pedidos del cliente | RF-FE-02, RF-FE-05 | US-701 | `CartStore` con signals que no suma ni envía precios (límites 1–20 y 10 líneas), persistencia local, direcciones, crear, listar, detallar y cancelar; errores por `code`; pruebas de store, servicios, helpers y página de carrito en verde | Hecha |
+| US-703 | Bandeja y cobro del personal | RF-FE-02, RF-FE-05 | US-702 | Bandeja filtrable por estado; confirmar, entregar y cancelar con confirmación en acciones destructivas; rutas protegidas para `EMPLOYEE`/`ADMIN`; pruebas de servicio, acciones y página en verde | Hecha |
+| US-704 | Despliegue estático en S3 + CloudFront | RF-FE-01 | US-703 y autorización escrita de AWS (D14) | Sitio publicado con el build de producción y proxy de API al backend | Bloqueada |
+| US-705 | Adaptar la capa API y pantallas al contrato v2.0 | RF-FE-08 | US-503, US-402 | Sin referencias a `/employee`, `addressId`, `RECEIVED` ni precio único; pruebas contra la API v2.0 en verde | Pendiente |
+
 ---
 
 ## Deuda técnica registrada
@@ -109,6 +119,9 @@
 | Cancelación desde `READY` | RN-ES-03 | El negocio defina qué hacer si el cliente no recoge |
 | Redactar ADR-0002 (transacciones en aplicación) y ADR-0003 (dominio separado de JPA) | `AGENTS.md` los cita desde el inicio | Antes de la fase F1, para que las reglas que ya se aplican tengan su ADR |
 | Reescribir `api-contract.md` y `data-model.dbml` | Describen el modelo V1 | Fases F3 y F7 |
+| Pruebas end-to-end del frontend con Playwright | US-701 las deja fuera por alcance | En cuanto el contrato v2.0 (US-705) estabilice los flujos |
+| Migrar el frontend de la API v1 a la v2.0 | El backend aún está en realineación | US-705, cuando F5 y F6 estén cerradas |
+| Pantallas de administración del catálogo y alta de personal | No existen endpoints (US-104, US-204…206) ni requisito RF-FE específico todavía | Cuando F2–F3 estén cerradas: se aprueba el requisito en una versión nueva y se añade su historia |
 
 ---
 

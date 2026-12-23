@@ -2,10 +2,12 @@
 
 > Este archivo es la **fuente operativa** del repositorio. Cualquier persona o agente de IA que trabaje aquí debe leerlo antes de tocar código.
 
-- **Proyecto:** backend de una pizzería (una sede, pedidos para recogida, pago en efectivo)
-- **Arquitectura:** monolito con arquitectura hexagonal por capas ([ADR-0004](docs/adr/0004-estructura-de-paquetes-por-capas.md))
+- **Proyecto:** plataforma web de una pizzería (una sede, pedidos para recogida, pago en efectivo): backend Spring Boot + frontend Angular
+- **Arquitectura:** monolito con arquitectura hexagonal por capas ([ADR-0004](docs/adr/0004-estructura-de-paquetes-por-capas.md)) y SPA Angular por features ([ADR-0012](docs/adr/0012-frontend-angular-en-monorepo.md))
 - **Estado actual:** backend funcional sobre un modelo anterior al aprobado. **F0 (documentación) y F1
-  (esquema `V2`) completadas**; siguiente: F2 (identidad). Ver
+  (esquema `V2`) completadas**; siguiente: F2 (identidad). El frontend Angular tiene completos los
+  flujos de cliente y personal (**US-701…US-703**); la administración del catálogo espera a los
+  endpoints de F2–F3. Ver
   [`roadmap.md`](docs/planning/roadmap.md) y [`backlog.md`](docs/planning/backlog.md).
 
 ---
@@ -16,7 +18,7 @@ Cuando dos documentos se contradigan, gana el primero de esta lista:
 
 | Prioridad | Documento | Qué gobierna |
 |---|---|---|
-| 1 | [`docs/requirements/requirements-v2.0.md`](docs/requirements/requirements-v2.0.md) (vigente, pendiente de aprobación formal) · [`requirements-v1.0.md`](docs/requirements/requirements-v1.0.md) (histórico congelado) | **Reglas de negocio.** Aprobado explícitamente por el responsable |
+| 1 | [`docs/requirements/requirements-v2.1.md`](docs/requirements/requirements-v2.1.md) (vigente, aprobado 2026-12-22) · [`requirements-v2.0.md`](docs/requirements/requirements-v2.0.md) y [`requirements-v1.0.md`](docs/requirements/requirements-v1.0.md) (histórico congelado) | **Reglas de negocio.** Aprobado explícitamente por el responsable |
 | 2 | `docs/adr/*` | Decisiones técnicas de arquitectura y stack, con sus alternativas |
 | 3 | `docs/architecture/{architecture,data-model,api-contract,security}.md` | Diseño de capas, esquema, contrato HTTP y modelo de amenazas |
 | 4 | `docs/architecture/openapi.json` | Contrato observable, verificado por pruebas |
@@ -39,6 +41,9 @@ Cuando dos documentos se contradigan, gana el primero de esta lista:
 | Maven | **3.10.0** (wrapper) | [ADR-0010](docs/adr/0010-versiones-de-java-y-spring-boot.md) |
 | PostgreSQL | 17.x | [ADR-0010](docs/adr/0010-versiones-de-java-y-spring-boot.md) |
 | Testcontainers | 2.0.x | Atención: los módulos cambiaron de nombre en 2.0 |
+| Angular | **22.x** (standalone, signals, zoneless) | [ADR-0012](docs/adr/0012-frontend-angular-en-monorepo.md) |
+| Angular Material | **22.x** | [ADR-0012](docs/adr/0012-frontend-angular-en-monorepo.md) |
+| Node.js | **24 LTS** (>= 24.15) | Requisito de Angular 22; ver [ADR-0012](docs/adr/0012-frontend-angular-en-monorepo.md) |
 | Emulador AWS local | Floci | [ADR-0006](docs/adr/0006-floci-como-emulador-aws.md) |
 
 Reglas dura:
@@ -46,6 +51,7 @@ Reglas dura:
 - **Java 21 es el objetivo, no el mínimo.** Se compila con `--release 21`.
 - **Prohibido usar características *preview* de Java.** Sin `--enable-preview`. Si alguna vez hace falta una, se pide aprobación explícita y se documenta en un ADR.
 - **Prohibido cambiar la versión de Java o Spring Boot sin escribir un ADR nuevo.** Una ADR aceptada no se edita: se sustituye.
+- **El frontend consume la API; nunca calcula importes ni estados.** El servidor sigue siendo la única fuente de reglas de negocio.
 
 ---
 
@@ -166,6 +172,7 @@ Detalle completo en [`docs/development/spring-conventions.md`](docs/development/
 - Código + pruebas + migración + documentación, en el mismo cambio.
 - **Endpoint nuevo o endpoint cambiado → su petición en `api/bruno/pizzeria.postman_collection.json`, en el mismo cambio.** Es la colección de Postman para probar la API a mano y crece con la API: carpeta por recurso (`Sistema`, `Catálogo de productos`, …), una petición por caso con nombre corto en español, descripción de una línea y la respuesta real guardada como ejemplo. Sin ella, un endpoint no está terminado: `ColeccionPostmanTest.todoEndpointImplementadoTieneSuPeticion` falla en cuanto el contrato lo marca como `Hecho`.
 - Ejecutar `./mvnw verify` y **reportar la salida real**.
+- Si el cambio toca `frontend/`, ejecutar `npm run lint`, `npm test` y `npm run build` dentro de `frontend/` y **reportar la salida real**.
 - Prohibido simular: `TODO`, `@Disabled`, `return null`, mock fijado o feature flag que finja comportamiento se declara como pendiente, nunca como terminado.
 - No sobrescribir ni borrar trabajo previo sin revisarlo y pedir autorización.
 
@@ -191,6 +198,10 @@ Detalle completo en [`docs/development/spring-conventions.md`](docs/development/
 | `pwsh scripts/smoke-test.ps1` | Humo contra la app levantada |
 | `pwsh scripts/dev-up.ps1 -Detach` | Levanta el laboratorio y comprueba `health` |
 | `pwsh scripts/db.ps1 -Accion shell` | psql dentro del contenedor (el puerto de la base no se publica) |
+| `cd frontend && npm start` | Frontend Angular en <http://localhost:4200> con proxy `/api` al backend |
+| `cd frontend && npm run lint` | Lint del frontend (ESLint + angular-eslint) |
+| `cd frontend && npm test` | Pruebas unitarias del frontend (Vitest) |
+| `cd frontend && npm run build` | Build de producción del frontend |
 | `gitleaks detect` | Ausencia de secretos |
 
 ---
@@ -202,7 +213,7 @@ Una historia **no** está terminada porque compile. Ver [`docs/planning/definiti
 1. Criterios de aceptación cumplidos.
 2. Arquitectura y reglas de dependencia respetadas.
 3. Pruebas automatizadas del comportamiento nuevo **y de sus fallos**.
-4. `./mvnw verify` en verde, ejecutado y con salida reportada.
+4. `./mvnw verify` en verde, ejecutado y con salida reportada; si toca `frontend/`, `npm run lint`, `npm test` y `npm run build` en verde.
 5. Sin `TODO`, `@Disabled`, `System.out` ni stubs que finjan comportamiento.
 6. Migraciones versionadas e inmutables; aplicadas desde cero.
 7. Sin secretos ni datos sensibles en código, logs ni repositorio.
@@ -219,7 +230,7 @@ Formato: `<tipo>(<ámbito>): <descripción en imperativo>`
 
 Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `perf`.
 
-Ámbitos: `catalog`, `orders`, `identity`, `payments`, `common`, `infra`, `docs`.
+Ámbitos: `catalog`, `orders`, `identity`, `payments`, `frontend`, `common`, `infra`, `docs`.
 
 Ejemplos:
 

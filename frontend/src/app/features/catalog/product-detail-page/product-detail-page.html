@@ -1,0 +1,50 @@
+<section class="page detail">
+  <a mat-button routerLink="/" class="back-link">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Volver al menú
+  </a>
+
+  @if (loading()) {
+    <div class="state" role="status">
+      <mat-spinner diameter="40" />
+      <p>Cargando el producto…</p>
+    </div>
+  } @else if (error(); as message) {
+    <div class="state state--error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="reload()">Reintentar</button>
+    </div>
+  } @else if (product(); as item) {
+    <article class="detail-card">
+      <div class="detail-art" aria-hidden="true">
+        @if (item.imageUrl) {
+          <img [src]="item.imageUrl" [alt]="item.name" />
+        } @else {
+          <mat-icon>local_pizza</mat-icon>
+        }
+      </div>
+      <div class="detail-body">
+        <p class="eyebrow">Producto del menú</p>
+        <h1>{{ item.name }}</h1>
+        <p class="detail-description">{{ item.description || 'Sin descripción disponible.' }}</p>
+        <p class="detail-price">{{ item.price | cop }}</p>
+        @if (!item.available) {
+          <p class="unavailable" role="status">No disponible por el momento.</p>
+        }
+        <div class="detail-actions">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="!item.available"
+            (click)="addToCart(item)"
+          >
+            <mat-icon aria-hidden="true">add_shopping_cart</mat-icon>
+            Agregar al pedido
+          </button>
+          <a mat-stroked-button routerLink="/carrito">Ver mi pedido</a>
+        </div>
+      </div>
+    </article>
+  }
+</section>

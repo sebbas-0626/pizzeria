@@ -1,0 +1,37 @@
+<section class="page profile-page">
+  @if (loading()) {
+    <div class="state" role="status">
+      <mat-spinner diameter="40" />
+      <p>Cargando tu perfil…</p>
+    </div>
+  } @else if (error(); as message) {
+    <div class="state state--error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="reload()">Reintentar</button>
+    </div>
+  } @else if (user(); as profile) {
+    <article class="auth-card profile-card">
+      <p class="eyebrow">Tu cuenta</p>
+      <h1>{{ profile.firstName }} {{ profile.lastName }}</h1>
+      <dl class="profile-data">
+        <div>
+          <dt>Correo electrónico</dt>
+          <dd>{{ profile.email }}</dd>
+        </div>
+        <div>
+          <dt>Teléfono</dt>
+          <dd>{{ profile.phone || 'Sin registrar' }}</dd>
+        </div>
+        <div>
+          <dt>Rol</dt>
+          <dd>{{ roleLabel(profile.role) }}</dd>
+        </div>
+        <div>
+          <dt>Cliente desde</dt>
+          <dd>{{ profile.createdAt | date: 'longDate' }}</dd>
+        </div>
+      </dl>
+    </article>
+  }
+</section>

@@ -1,0 +1,57 @@
+<section class="page orders-page">
+  <header class="page-head">
+    <p class="eyebrow">Tu historial</p>
+    <h1>Mis pedidos</h1>
+    <p class="page-copy">
+      Consulta el estado de tus pedidos y cancela los que aún no han sido aceptados.
+    </p>
+  </header>
+
+  <div class="orders-toolbar">
+    <a mat-stroked-button routerLink="/">Ir al menú</a>
+    <button mat-stroked-button type="button" (click)="load()">
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      Actualizar
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="state" role="status">
+      <mat-spinner diameter="40" />
+      <p>Cargando tus pedidos…</p>
+    </div>
+  } @else if (error(); as message) {
+    <div class="state state--error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (orders().length === 0) {
+    <div class="state">
+      <mat-icon aria-hidden="true">receipt_long</mat-icon>
+      <p>Aún no tienes pedidos.</p>
+      <a mat-flat-button routerLink="/">Ver el menú</a>
+    </div>
+  } @else {
+    <div class="orders-list">
+      @for (order of orders(); track order.id) {
+        <a class="order-card" [routerLink]="['/pedidos', order.id]">
+          <div class="order-card-head">
+            <div>
+              <p class="order-id">Pedido #{{ order.id }}</p>
+              <p class="order-date">{{ order.createdAt | date: 'medium' }}</p>
+            </div>
+            <span [class]="'status-chip status-chip--' + orderStatusTone(order.status)">
+              {{ orderStatusLabel(order.status) }}
+            </span>
+          </div>
+          <p class="order-meta">
+            {{ order.items.length }} {{ order.items.length === 1 ? 'producto' : 'productos' }} ·
+            {{ paymentMethodLabel(order.paymentMethod) }}
+          </p>
+          <p class="order-total">{{ order.total | cop }}</p>
+        </a>
+      }
+    </div>
+  }
+</section>

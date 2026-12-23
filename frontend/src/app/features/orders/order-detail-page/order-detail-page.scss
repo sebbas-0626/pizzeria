@@ -1,0 +1,144 @@
+.back-link {
+  margin-bottom: 1rem;
+}
+
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.order-card,
+.summary-card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-radius);
+  background: var(--brand-surface);
+  box-shadow: var(--brand-shadow);
+}
+
+.order-card h2,
+.summary-card h2 {
+  font-size: 1.4rem;
+}
+
+.item-list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.item-line:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.item-name {
+  font-weight: 600;
+}
+
+.item-unit,
+.item-notes {
+  margin-top: 0.15rem;
+  color: var(--brand-muted);
+  font-size: 0.88rem;
+}
+
+.item-subtotal {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.order-notes {
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: #fffaf4;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.summary-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.summary-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.summary-list dt {
+  color: var(--brand-muted);
+}
+
+.summary-list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.summary-total {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--brand-border);
+  font-size: 1.15rem;
+}
+
+.summary-total dt,
+.summary-total dd {
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
+.cancel-button {
+  color: var(--brand-red-dark);
+}
+
+.cancel-button mat-icon {
+  margin-right: 0.25rem;
+}
+
+.confirm-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 10px;
+  background: #fdecea;
+  color: var(--brand-red-dark);
+  font-size: 0.92rem;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 760px) {
+  .detail-layout {
+    grid-template-columns: 1fr;
+  }
+}

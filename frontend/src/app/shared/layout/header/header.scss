@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 64px;
+  padding: 0.25rem 1rem;
+  background: var(--brand-surface);
+  border-bottom: 1px solid var(--brand-border);
+  box-shadow: 0 2px 12px rgb(43 29 22 / 6%);
+  color: var(--brand-ink);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: inherit;
+  font-family: var(--brand-display-font);
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--brand-red);
+  color: #fff;
+}
+
+.brand-mark mat-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  font-size: 1.3rem;
+}
+
+.nav {
+  margin-left: 1rem;
+}
+
+.nav a.active {
+  font-weight: 700;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.account-link {
+  max-width: 220px;
+}
+
+.account-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-link mat-icon,
+.logout-button mat-icon {
+  margin-right: 0.25rem;
+}
+
+.register-link {
+  --mat-button-text-label-text-color: var(--brand-red);
+}
+
+.cart-link {
+  position: relative;
+}
+
+.cart-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand-red);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 820px) {
+  .app-header {
+    padding-inline: 0.5rem;
+  }
+
+  .app-header a[mat-button],
+  .app-header button[mat-button] {
+    padding-inline: 0.5rem;
+    min-width: 0;
+  }
+
+  .account-email,
+  .logout-label,
+  .brand-name {
+    display: none;
+  }
+
+  .nav {
+    margin-left: 0;
+  }
+}
